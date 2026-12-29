@@ -33,6 +33,15 @@ class AyahRegion {
   /// Whether the point lies inside any ring.
   bool contains(double x, double y) => rings.any((ring) => _inside(ring, x, y));
 
+  /// How much of the page the rings cover.
+  double get area => rings.fold(0, (sum, ring) {
+    var twice = 0.0;
+    for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      twice += ring[j].x * ring[i].y - ring[i].x * ring[j].y;
+    }
+    return sum + twice.abs() / 2;
+  });
+
   /// The smallest box holding every ring.
   PageBox get bounds {
     var left = double.infinity;

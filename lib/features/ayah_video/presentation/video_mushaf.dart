@@ -26,8 +26,8 @@ typedef MushafSheet = ({
 typedef MushafPages = ({
   Map<int, MushafSheet> sheets,
 
-  /// The page each ayah of the video is on.
-  Map<AyahRef, int> pageOf,
+  /// The page or pages each ayah of the video is printed on.
+  Map<AyahRef, List<AyahPlace>> places,
 
   /// A picture of the paper alone, which the phone lays everything over.
   String paper,
@@ -52,13 +52,24 @@ final videoMushafProvider = FutureProvider.autoDispose
       final store = ref.watch(svgPageStoreProvider(edition));
       final folder = ref.watch(videoWorkFolderProvider);
       final texts = (await ref.watch(editionTextsProvider(edition).future))!;
-      final pageOf = {
-        for (final ayah in AyahOrder.of(texts).refs(key.range))
-          ayah: texts.pageOf(ayah),
-      };
+      final read = <int, SvgPagePicture>{};
+      Future<SvgPagePicture> printed(int number) async =>
+          read[number] ??= await store.page(number);
+      final places = <AyahRef, List<AyahPlace>>{};
+      for (final ayah in AyahOrder.of(texts).refs(key.range)) {
+        places[ayah] = await _placesOf(
+          ayah,
+          expected: texts.pageOf(ayah),
+          pageCount: texts.metadata.pageCount,
+          read: printed,
+        );
+      }
       final sheets = <int, MushafSheet>{};
-      for (final number in pageOf.values.toSet()) {
-        final page = await store.page(number);
+      for (final number in {
+        for (final on in places.values)
+          for (final place in on) place.page,
+      }) {
+        final page = await printed(number);
         sheets[number] = (
           page: page,
           ink: await vg.loadPicture(CompiledLayer(page.ink), null),
@@ -67,10 +78,48 @@ final videoMushafProvider = FutureProvider.autoDispose
       }
       return (
         sheets: sheets,
-        pageOf: pageOf,
+        places: places,
         paper: await _paper((await folder()).path, key.paper),
       );
     }, retry: (_, _) => null);
+
+/// The page or pages [ayah] is printed on, by the outlines drawn on them:
+/// [expected], the page the text gives, is one off for a few ayahs, and a few
+/// run over two pages.
+Future<List<AyahPlace>> _placesOf(
+  AyahRef ayah, {
+  required int expected,
+  required int pageCount,
+  required Future<SvgPagePicture> Function(int number) read,
+}) async {
+  final regions = <int, AyahRegion>{};
+  Future<void> look(int number) async {
+    if (number < 1 || number > pageCount) return;
+    final region = (await read(number)).layout.regionOf(ayah);
+    if (region != null) regions[number] = region;
+  }
+
+  await look(expected);
+  if (regions.isEmpty) {
+    await look(expected - 1);
+    await look(expected + 1);
+  }
+  // One that begins or ends its page may run over to the one beside it.
+  for (final number in [...regions.keys]) {
+    final all = (await read(number)).layout.regions;
+    try {
+      if (all.first.ref == ayah) await look(number - 1);
+      if (all.last.ref == ayah) await look(number + 1);
+    } on Exception {
+      // The page it is known to be on is enough to light it.
+    }
+  }
+  if (regions.isEmpty) return [(page: expected, share: 1)];
+  return [
+    for (final number in regions.keys.toList()..sort())
+      (page: number, share: regions[number]!.area),
+  ];
+}
 
 /// A small picture all of [colour], kept in [folder].
 Future<String> _paper(String folder, int colour) async {

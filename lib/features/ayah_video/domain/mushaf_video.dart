@@ -19,3 +19,34 @@ List<AyahSpan> ayahSpans(VideoTimeline timeline, List<AyahRef> refs) {
       ),
   ];
 }
+
+/// A page one ayah is printed on, and how much of the ayah stands there.
+typedef AyahPlace = ({int page, double share});
+
+/// [spans] on their pages, [places] giving each ayah's: one printed over two
+/// pages is lit on the first for its share of the time, then on the next.
+List<({AyahSpan span, int page})> pageSpans(
+  List<AyahSpan> spans,
+  Map<AyahRef, List<AyahPlace>> places,
+) {
+  final shown = <({AyahSpan span, int page})>[];
+  for (final span in spans) {
+    final on = places[span.ref]!;
+    final whole = on.fold(0.0, (sum, place) => sum + place.share);
+    var passed = 0.0;
+    var from = span.startMs;
+    for (final (i, place) in on.indexed) {
+      passed += place.share;
+      final to = i + 1 == on.length || whole <= 0
+          ? span.endMs
+          : span.startMs +
+                ((span.endMs - span.startMs) * passed / whole).round();
+      shown.add((
+        span: (ref: span.ref, startMs: from, endMs: to),
+        page: place.page,
+      ));
+      from = to;
+    }
+  }
+  return shown;
+}

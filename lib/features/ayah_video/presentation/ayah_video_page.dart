@@ -181,13 +181,12 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
             number: digits('$number'),
           ),
       },
-      spans: [
-        if (pages != null)
-          for (final span in ayahSpans(timeline, [
-            ...AyahOrder.of(texts).refs(design.range),
-          ]))
-            (span: span, page: pages.pageOf[span.ref]!),
-      ],
+      spans: pages == null
+          ? const []
+          : pageSpans(
+              ayahSpans(timeline, [...AyahOrder.of(texts).refs(design.range)]),
+              pages.places,
+            ),
     );
   }
 

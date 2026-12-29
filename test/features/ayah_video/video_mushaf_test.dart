@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +17,7 @@ import 'package:mre_quran/features/ayah_video/domain/video_timeline.dart';
 import 'package:mre_quran/features/mushaf/application/svg_page_providers.dart';
 import 'package:mre_quran/features/mushaf/data/svg_page_store.dart';
 import 'package:mre_quran/features/mushaf/domain/mushaf_edition.dart';
+import 'package:mre_quran/features/mushaf/domain/svg_manifest.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/quran_text/domain/ayah_range.dart';
 
@@ -49,6 +52,24 @@ void main() {
     ]);
   });
 
+  test('an ayah over two pages is lit on each for its share of the time', () {
+    const spans = [
+      (ref: AyahRef(4, 43), startMs: 0, endMs: 1000),
+      (ref: AyahRef(4, 44), startMs: 1000, endMs: 5000),
+    ];
+    expect(
+      pageSpans(spans, {
+        const AyahRef(4, 43): [(page: 85, share: 1)],
+        const AyahRef(4, 44): [(page: 85, share: 30), (page: 86, share: 10)],
+      }),
+      const [
+        (span: (ref: AyahRef(4, 43), startMs: 0, endMs: 1000), page: 85),
+        (span: (ref: AyahRef(4, 44), startMs: 1000, endMs: 4000), page: 85),
+        (span: (ref: AyahRef(4, 44), startMs: 4000, endMs: 5000), page: 86),
+      ],
+    );
+  });
+
   test('the scene is kept with its colours', () {
     expect(VideoScene.fromJson(_scene.toJson()), _scene);
     const other = MushafScene(
@@ -77,7 +98,7 @@ void main() {
         size: size,
         locale: Locale(locale),
         dark: dark,
-        range: const AyahRange(AyahRef(2, 15), AyahRef(2, 16)),
+        range: const AyahRange(AyahRef(2, 14), AyahRef(2, 15)),
         overrides: [_pages(root, server)],
       );
       final tile = find.byKey(const ValueKey('videoMushaf'));
@@ -134,11 +155,15 @@ void main() {
     await app.settle(20);
     expect(app.design.editionId, MushafEditions.warsh.id);
     final job = await _made(app);
-    // Both pages, one after the other, after what is lit on them.
-    final pages = job.layers.sublist(job.layers.length - 2);
-    expect(pages.first.time.startMs, 0);
-    expect(pages.last.time.startMs, pages.first.time.endMs);
-    expect(pages.last.time.endMs, job.totalMs);
+    // The second ayah runs over both pages: lit on one, then on the other.
+    final [first, before, after, third, fourth] = job.layers;
+    expect(before.time.startMs, first.time.endMs);
+    expect(after.time.startMs, before.time.endMs);
+    expect(after.time.endMs, job.totalMs);
+    expect(third.time.startMs, 0);
+    expect(fourth.time.startMs, third.time.endMs);
+    expect(third.time.endMs, after.time.startMs);
+    expect(fourth.time.endMs, job.totalMs);
   });
 
   testWidgets('without the page no video is made, and it can be tried again', (
@@ -169,22 +194,61 @@ void main() {
   });
 }
 
-/// The pages served from the fixtures into [root].
-Override _pages(Directory root, FakePageServer server) =>
-    svgPageStoreProvider.overrideWith(
-      (ref, edition) => SvgPageStore(
-        root: () async => Directory('${root.path}/${edition.id}'),
-        manifest: () async => fixtureManifest(pages: 604),
-        fetch: server.fetch,
-      ),
-    );
+/// The pages served from the fixtures into [root]. Each holds its own ayahs,
+/// as the real ones do: the third the fixture's, to 2:16; the fourth from 2:16
+/// on, so that ayah runs over both; the others none of this surah.
+Override _pages(Directory root, FakePageServer server) {
+  final fourth = fixtureJson.replaceAllMapped(
+    RegExp(r'"ayahNumber":\s*(\d+)'),
+    (m) => '"ayahNumber": ${int.parse(m[1]!) + 10}',
+  );
+  final elsewhere = fixtureJson.replaceAll(
+    RegExp(r'"surahNumber":\s*2\b'),
+    '"surahNumber": 3',
+  );
+  String json(int page) => switch (page) {
+    3 => fixtureJson,
+    4 => fourth,
+    _ => elsewhere,
+  };
+  final base = fixtureManifest(pages: 604);
+  final manifest = SvgManifest(
+    edition: base.edition,
+    base: base.base,
+    packedBytes: base.packedBytes,
+    archives: base.archives,
+    pages: [
+      for (final (i, page) in base.pages.indexed)
+        (
+          svgSha256: page.svgSha256,
+          jsonSha256: sha256.convert(utf8.encode(json(i + 1))).toString(),
+          bytes: page.bytes,
+        ),
+    ],
+  );
+  return svgPageStoreProvider.overrideWith(
+    (ref, edition) => SvgPageStore(
+      root: () async => Directory('${root.path}/${edition.id}'),
+      manifest: () async => manifest,
+      fetch: (uri) async {
+        final bytes = await server.fetch(uri);
+        final name = uri.pathSegments.last;
+        return name.endsWith('.json')
+            ? bytesOf(json(int.parse(name.split('.').first)))
+            : bytes;
+      },
+    ),
+  );
+}
 
 /// Makes the video and gives what the phone was asked for.
 Future<VideoJob> _made(AyahVideoHarness app) async {
   final share = find.byKey(const ValueKey('videoShare'));
-  await app.until(
-    () => app.tester.widget<FilledButton>(share).onPressed != null,
-  );
+  bool ready() => app.tester.widget<FilledButton>(share).onPressed != null;
+  // Each page is read on a thread of its own, which takes a while.
+  for (var i = 0; i < 5 && !ready(); i++) {
+    await app.until(ready);
+  }
   await app.tester.tap(share);
   for (var i = 0; i < 5 && app.sharer.videos.isEmpty; i++) {
     await app.until(() => app.sharer.videos.isNotEmpty);
