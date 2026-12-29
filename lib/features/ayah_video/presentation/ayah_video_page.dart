@@ -316,21 +316,17 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
       }
       // Told apart by when they were made, and by their place.
       final at = DateTime.now().millisecondsSinceEpoch;
-      // Where they all went; none once the person stops.
-      SavedPlace? place = SavedPlace.downloads;
+      var saved = true;
       for (final (i, path) in made.indexed) {
-        final went = await exporter.saveToPhone(
-          path,
-          '${AppConfig.name} $at-${i + 1}.mp4',
-        );
-        if (went == null) {
-          place = null;
-          break;
-        }
-        if (went == SavedPlace.phone) place = SavedPlace.phone;
+        saved =
+            saved &&
+            await exporter.saveToPhone(
+              path,
+              '${AppConfig.name} $at-${i + 1}.mp4',
+            );
       }
-      if (place != null) {
-        messenger?.showSnackBar(AppSnackBar(videoSavedWords(l10n, place)));
+      if (saved) {
+        messenger?.showSnackBar(AppSnackBar(l10n.videoSavedToPhone));
       }
     } on Object catch (error, stack) {
       AppLogger.recovered(error, stack, 'ayah video parts');

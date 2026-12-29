@@ -9,16 +9,14 @@ import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
-import androidx.annotation.RequiresApi
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.util.concurrent.Executors
 
 /**
  * Saves a made video where the phone's other apps find it (D-271), with no
- * permission: into the app's folder in Downloads from Android 10, and before it
- * wherever the person picks in the system's own screen. Answers where it went,
- * as Dart's `SavedPlace` names it, or null when the person chose not to.
+ * permission: into the gallery from Android 10, and before it wherever the
+ * person picks in the system's own screen.
  */
 class VideoGallery(private val activity: Activity) {
     private val copier = Executors.newSingleThreadExecutor()
@@ -27,10 +25,10 @@ class VideoGallery(private val activity: Activity) {
 
     fun save(path: String, name: String, folder: String, result: MethodChannel.Result) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            copy(result, "downloads") { toDownloads(path, name, folder) }
+            copy(result) { toGallery(path, name, folder) }
             return
         }
-        picking?.second?.success(null)
+        picking?.second?.success(false)
         picking = path to result
         val ask = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
             .setType(MIME).putExtra(Intent.EXTRA_TITLE, name)
@@ -47,35 +45,34 @@ class VideoGallery(private val activity: Activity) {
         if (request != REQUEST) return false
         val (path, result) = picking ?: return true
         picking = null
-        if (chosen == null) result.success(null) else copy(result, "phone") { write(path, chosen) }
+        if (chosen == null) result.success(false) else copy(result) { write(path, chosen) }
         return true
     }
 
-    private fun copy(result: MethodChannel.Result, place: String, copying: () -> Unit) = copier.execute {
+    private fun copy(result: MethodChannel.Result, copying: () -> Unit) = copier.execute {
         val failure = try {
             copying()
             null
         } catch (error: Exception) {
             error.javaClass.simpleName
         }
-        main.post { if (failure == null) result.success(place) else result.error("failed", failure, null) }
+        main.post { if (failure == null) result.success(true) else result.error("failed", failure, null) }
     }
 
-    @RequiresApi(Build.VERSION_CODES.Q)
-    private fun toDownloads(path: String, name: String, folder: String) {
+    private fun toGallery(path: String, name: String, folder: String) {
         val resolver = activity.applicationContext.contentResolver
         val values = ContentValues().apply {
-            put(MediaStore.Downloads.DISPLAY_NAME, name)
-            put(MediaStore.Downloads.MIME_TYPE, MIME)
-            put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/$folder")
+            put(MediaStore.Video.Media.DISPLAY_NAME, name)
+            put(MediaStore.Video.Media.MIME_TYPE, MIME)
+            put(MediaStore.Video.Media.RELATIVE_PATH, "${Environment.DIRECTORY_MOVIES}/$folder")
             // Hidden from others until it is whole.
-            put(MediaStore.Downloads.IS_PENDING, 1)
+            put(MediaStore.Video.Media.IS_PENDING, 1)
         }
-        val downloads = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        val saved = checkNotNull(resolver.insert(downloads, values))
+        val videos = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        val saved = checkNotNull(resolver.insert(videos, values))
         try {
             write(path, saved)
-            resolver.update(saved, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
+            resolver.update(saved, ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }, null, null)
         } catch (error: Exception) {
             resolver.delete(saved, null, null)
             throw error

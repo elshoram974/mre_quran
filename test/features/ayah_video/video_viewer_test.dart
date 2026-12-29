@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mre_quran/features/ayah_video/data/video_exporter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/features/ayah_video/application/ayah_video_providers.dart';
 import 'package:mre_quran/features/ayah_video/application/video_favourites.dart';
@@ -85,20 +84,8 @@ void main() {
       expect(
         find.text(
           locale == 'ar'
-              ? 'حُفظ الفيديو في «التنزيلات»'
-              : 'The video was saved to Downloads',
-        ),
-        findsOneWidget,
-      );
-      await tester.pump(const Duration(seconds: 10));
-      await app.settle();
-      app.exporter.place = SavedPlace.phone;
-      await press(find.byIcon(Icons.download_outlined));
-      expect(
-        find.text(
-          locale == 'ar'
-              ? 'حُفظ الفيديو في هاتفك'
-              : 'The video was saved to your phone',
+              ? 'حُفظ الفيديو في معرض الصور'
+              : 'The video was saved to your gallery',
         ),
         findsOneWidget,
       );

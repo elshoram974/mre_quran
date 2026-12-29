@@ -4204,12 +4204,8 @@ The owner's requests.
 - **Watched** in the app (`VideoViewerPage`), swiped between like a gallery, one leading on to the next. A star puts one
   first. The backgrounds are watched the same way; one not on the phone plays from where it is hosted while it downloads,
   then from the phone. That downloads it twice the first time, a few megabytes at most, for no wait.
-- **Saved to the phone** when asked, with no storage permission: on Android into `Download/Mushafi` (2026-12-29, the
-  owner's ask; before, `Movies`), by the phone's code through `MediaStore.Downloads`; older than 10 where the person
-  picks in the system's screen; iOS into Photos with leave to add only. An Android install from before that code, brought
-  here by a patch, has Dart write the file by its path: Android 11 and later takes that from an app for its own new
-  files, though Google's pages do not promise it, so a refusal keeps the old code's way (the gallery) and says «حُفظ
-  الفيديو في هاتفك». The two ways are told apart by the method's name (`saveToDownloads`, unknown to the old code).
+- **Saved to the phone** when asked, with no storage permission: Android 10 and later into the gallery, older ones where
+  the person picks in the system's screen, iOS into Photos with leave to add only.
 - **Not a patch:** it needs native code, a plugin (`image_picker`) and assets. An app without them has no «فيديو»
   button (`videoSupportedProvider`), so the pictures have no drawings in Dart: an exception to the rule of `AGENTS.md`,
   since nothing shows them there.

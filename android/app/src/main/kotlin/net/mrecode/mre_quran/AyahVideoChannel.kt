@@ -77,7 +77,7 @@ class AyahVideoChannel(
                 player?.seekTo((call.arguments as Number).toLong())
                 result.success(null)
             }
-            "saveToDownloads" -> gallery.save(
+            "saveToPhone" -> gallery.save(
                 call.argument<String>("path")!!, call.argument<String>("name")!!, call.argument<String>("folder")!!, result,
             )
             else -> result.notImplemented()

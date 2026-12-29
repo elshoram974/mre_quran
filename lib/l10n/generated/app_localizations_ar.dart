@@ -6664,10 +6664,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get videoSaveToPhone => 'حفظ في الهاتف';
 
   @override
-  String get videoSavedToPhone => 'حُفظ الفيديو في هاتفك';
-
-  @override
-  String get videoSavedToDownloads => 'حُفظ الفيديو في «التنزيلات»';
+  String get videoSavedToPhone => 'حُفظ الفيديو في معرض الصور';
 
   @override
   String get videoSaveFailed => 'تعذّر حفظ الفيديو';
