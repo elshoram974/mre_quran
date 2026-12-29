@@ -4361,5 +4361,9 @@ The owner's requests.
   each page. Nothing of it is framed, tinted or resized, and the backgrounds' nature sounds give way.
 - **Pictures:** held like written text (moved, sized, turned, timed), above the caption so the app's name stays seen.
 - **Background:** filter, brightness, contrast, saturation, shade and zoom, under one «تعديل» part.
-- **Patching:** all of it is Dart; the phone's exporter is the one already released. Only icons the released app holds
-  are used, because a patch ships no font.
+- **Which page:** the one the ayah's outline is drawn on, not the text's page map: the two differ by one page for 56
+  ayahs in Hafs, and a few ayahs of other readings run over two pages (lit on each for its share of the time).
+- **Patching:** all of it is Dart and the phone's exporter is the one already released, with one asset in the branch,
+  the video maker's tool picture (`assets/tools/video.vec`): the patch needs `allow_asset_diffs`, and a patched phone
+  draws the same picture in Dart until the next store release. Only icons the released app holds are used, because a
+  patch ships no font.

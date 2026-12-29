@@ -890,7 +890,14 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
     if (clips.isEmpty) {
       return SizedBox(
         height: AppTokens.timelineClips,
-        child: block(Icon(Icons.landscape_outlined, color: scheme.primary)),
+        child: block(
+          Icon(
+            widget.design.scene is MushafScene
+                ? Icons.menu_book_rounded
+                : Icons.landscape_outlined,
+            color: scheme.primary,
+          ),
+        ),
       );
     }
     final changing = clips.length > 1;
