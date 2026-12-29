@@ -3737,27 +3737,48 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get prayerTuningElevationHint =>
-      'يؤثر على الشروق والمغرب فقط: كلما علوت رأيت الشمس تشرق أبكر وتغيب أبعد. إن كنت ساكنًا في دور عالٍ فاكتب ارتفاعك بنفسك.';
+      'يؤثر على الشروق والمغرب (والعشاء في أم القرى وقطر). المقصود ارتفاعك فوق الأفق الذي تراه لا فوق البحر، فاتركه بلا حساب إلا إن كنت ترى الأفق من مكان عالٍ كقمة أو برج.';
+
+  @override
+  String get prayerTuningElevationStatus => 'في الحساب';
+
+  @override
+  String get prayerTuningElevationOff => 'غير محسوب';
+
+  @override
+  String prayerTuningElevationAuto(String metres) {
+    return 'تلقائي: $metres';
+  }
+
+  @override
+  String get prayerTuningElevationAutoUnknown => 'تلقائي، بلا قراءة';
+
+  @override
+  String get prayerTuningElevationEdit => 'تعديل';
+
+  @override
+  String get prayerTuningElevationChoiceOff => 'لا يُحسب';
+
+  @override
+  String get prayerTuningElevationChoiceOffHint => 'مواقيت مستوى سطح البحر';
+
+  @override
+  String get prayerTuningElevationChoiceAuto => 'تلقائي من الهاتف';
+
+  @override
+  String get prayerTuningElevationChoiceManual => 'أكتب الارتفاع بنفسي';
 
   @override
   String get prayerTuningElevationField => 'الارتفاع بالمتر';
 
   @override
   String prayerTuningElevationDevice(String metres) {
-    return 'من GPS الهاتف: $metres';
+    return 'قراءة GPS: $metres (تقريبية)';
   }
 
   @override
   String get prayerTuningElevationNone =>
-      'لم يعطِ الهاتف ارتفاعًا، فالحساب عند مستوى سطح البحر.';
-
-  @override
-  String prayerTuningElevationManual(String metres) {
-    return 'ارتفاع كتبته أنت: $metres';
-  }
-
-  @override
-  String get prayerTuningElevationUseDevice => 'استخدم قراءة الهاتف';
+      'لم يعطِ الهاتف ارتفاعًا، فيبقى الحساب عند مستوى سطح البحر.';
 
   @override
   String get prayerTuningElevationSave => 'حفظ';
@@ -4085,6 +4106,26 @@ class AppLocalizationsAr extends AppLocalizations {
   String get iqamaSoundHint => 'أوقفه ليأتي التنبيه صامتًا.';
 
   @override
+  String get iqamaCountdownSwitch => 'عدّ تنازلي حتى الإقامة';
+
+  @override
+  String get iqamaCountdownHint =>
+      'من وقت الأذان يظهر إشعار صامت فيه الوقت الباقي على الإقامة بالثواني، ويختفي وحده عندها.';
+
+  @override
+  String iqamaCountdownTitle(String prayer) {
+    return 'إقامة صلاة $prayer';
+  }
+
+  @override
+  String iqamaCountdownBody(String time) {
+    return 'باقي على الإقامة · الساعة $time';
+  }
+
+  @override
+  String get iqamaCountdownChannelName => 'العدّ حتى الإقامة';
+
+  @override
   String get iqamaTimesTitle => 'كم بعد الأذان؟';
 
   @override
@@ -4158,11 +4199,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String prayerTuningCalculated(String time) {
     return 'المحسوب $time';
-  }
-
-  @override
-  String prayerTuningElevationUsed(String metres) {
-    return 'الارتفاع المستخدم في الحساب: $metres';
   }
 
   @override

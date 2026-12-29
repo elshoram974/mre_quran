@@ -315,13 +315,15 @@ void main() {
       // An alarm set before or after a prayer rings as before.
       expect(ReminderChannel.alarm.sound, isNull);
 
-      // These ring as the phone's own notifications do.
+      // These have no sound of their own: they ring as the phone's own
+      // notifications do, and the count down to the iqama is silent.
       expect(ReminderChannel.values.where((channel) => channel.sound == null), [
         ReminderChannel.adhkar,
         ReminderChannel.prayer,
         ReminderChannel.fasting,
         ReminderChannel.occasions,
         ReminderChannel.custom,
+        ReminderChannel.iqamaCountdown,
         ReminderChannel.alarm,
       ]);
       // Told apart by ear: no two kinds share a sound.

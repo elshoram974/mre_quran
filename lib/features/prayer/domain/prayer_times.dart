@@ -410,7 +410,12 @@ class PrayerDay {
       ..dhuhr = tuning.offsetOf(DailyPrayer.dhuhr)
       ..asr = tuning.offsetOf(DailyPrayer.asr)
       ..maghrib = tuning.offsetOf(DailyPrayer.maghrib) + horizon.sunset
-      ..isha = tuning.offsetOf(DailyPrayer.isha);
+      // Where Isha is a set time after Maghrib (Umm al-Qura, Qatar), the
+      // library counts it from the sunset it had before the height, so the
+      // height moves it too.
+      ..isha =
+          tuning.offsetOf(DailyPrayer.isha) +
+          (parameters.ishaInterval > 0 ? horizon.sunset : 0);
     // Within a few degrees of the date line the library puts noon a day late
     // on some days of the year and breaks the night with it, so the times are
     // worked out an hour of longitude away from it and moved back.

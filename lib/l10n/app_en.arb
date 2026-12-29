@@ -2562,9 +2562,25 @@
   "prayerTuningPhoneWinter": "Your phone's clock is on winter (standard) time now.",
   "prayerTuningDaylightShifted": "The times are shifted a whole hour from your phone's clock.",
   "prayerTuningElevationTitle": "Height above sea level",
-  "prayerTuningElevationHint": "It moves sunrise and Maghrib only: the higher you are, the earlier the sun rises and the later it sets. If you live on a high floor, type your own height.",
+  "prayerTuningElevationHint": "It moves sunrise and Maghrib (and Isha in Umm al-Qura and Qatar). What counts is your height above the horizon you see, not above the sea, so keep it off unless you see the horizon from somewhere high, such as a peak or a tower.",
+  "prayerTuningElevationStatus": "In the times",
+  "prayerTuningElevationOff": "Not counted",
+  "prayerTuningElevationAuto": "Automatic: {metres}",
+  "@prayerTuningElevationAuto": {
+    "placeholders": {
+      "metres": {
+        "type": "String"
+      }
+    }
+  },
+  "prayerTuningElevationAutoUnknown": "Automatic, no reading",
+  "prayerTuningElevationEdit": "Change",
+  "prayerTuningElevationChoiceOff": "Don't count it",
+  "prayerTuningElevationChoiceOffHint": "The times of sea level",
+  "prayerTuningElevationChoiceAuto": "Automatic from the phone",
+  "prayerTuningElevationChoiceManual": "I type the height",
   "prayerTuningElevationField": "Height in metres",
-  "prayerTuningElevationDevice": "From the phone's GPS: {metres}",
+  "prayerTuningElevationDevice": "GPS reading: {metres} (approximate)",
   "@prayerTuningElevationDevice": {
     "placeholders": {
       "metres": {
@@ -2572,16 +2588,7 @@
       }
     }
   },
-  "prayerTuningElevationNone": "The phone gave no height, so the times are worked out at sea level.",
-  "prayerTuningElevationManual": "A height you typed: {metres}",
-  "@prayerTuningElevationManual": {
-    "placeholders": {
-      "metres": {
-        "type": "String"
-      }
-    }
-  },
-  "prayerTuningElevationUseDevice": "Use the phone's reading",
+  "prayerTuningElevationNone": "The phone gave no height, so the times stay those of sea level.",
   "prayerTuningElevationSave": "Save",
   "prayerTuningElevationInvalid": "Type a number from {min} to {max}",
   "@prayerTuningElevationInvalid": {
@@ -2792,6 +2799,25 @@
   "iqamaSwitchHint": "It comes at the iqama of the five prayers.",
   "iqamaSoundSwitch": "Notice sound",
   "iqamaSoundHint": "Turn it off for a silent notice.",
+  "iqamaCountdownSwitch": "Count down to the iqama",
+  "iqamaCountdownHint": "From the adhan, a silent notification shows the time left to the iqama, to the second, and goes by itself then.",
+  "iqamaCountdownTitle": "The iqama of {prayer}",
+  "@iqamaCountdownTitle": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
+  "iqamaCountdownBody": "Time left to the iqama · at {time}",
+  "@iqamaCountdownBody": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "iqamaCountdownChannelName": "Count down to the iqama",
   "iqamaTimesTitle": "How long after the adhan?",
   "iqamaTimesHint": "Turn each prayer's iqama on or off by itself. It is usually longer after Fajr and shorter after Maghrib. Set each prayer to when it is established at your mosque.",
   "iqamaAfterLine": "{minutes} after the adhan",
@@ -2869,14 +2895,6 @@
   "@prayerTuningCalculated": {
     "placeholders": {
       "time": {
-        "type": "String"
-      }
-    }
-  },
-  "prayerTuningElevationUsed": "Height used in the calculation: {metres}",
-  "@prayerTuningElevationUsed": {
-    "placeholders": {
-      "metres": {
         "type": "String"
       }
     }

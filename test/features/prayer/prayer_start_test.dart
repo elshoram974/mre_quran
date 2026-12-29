@@ -215,7 +215,8 @@ void main() {
     location.fix.complete(PrayerPlace(30.0444, 31.2357, altitude: 55));
     await pumpEventQueue();
     expect(c.read(prayerProvider).value!.place!.altitude, 55);
-    expect(c.read(prayerProvider).value!.tuning.elevation, 55);
+    // Kept with the place, and counted only once the person asks for it.
+    expect(c.read(prayerProvider).value!.tuning.elevation, 0);
     expect(repository.place!.altitude, 55);
     expect(handedOver(scheduler, soon), isEmpty);
   });
@@ -254,9 +255,10 @@ void main() {
     location.fix.complete(PrayerPlace(24.71, 46.68, altitude: 610));
     await pumpEventQueue();
     final state = c.read(prayerProvider).value!;
+    // Back to counting none, not to the phone's reading of the new place.
     expect(state.settings.elevation, isNull);
-    expect(state.tuning.elevation, 610);
-    expect(repository.settings.elevation, isNull);
+    expect(state.tuning.elevation, 0);
+    expect(repository.settings.elevationSource, ElevationSource.off);
   });
 
   test('a place chosen while the fix is read is not replaced', () async {

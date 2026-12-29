@@ -117,6 +117,16 @@ class _IqamaPageState extends ConsumerState<IqamaPage> {
                                   subtitle: l10n.iqamaSoundHint,
                                   icon: Icons.volume_up_outlined,
                                 ),
+                              // Android counts down in the notification itself.
+                              if (settings.iqamaReminder &&
+                                  ref.watch(prayerCountdownSupportedProvider))
+                                AppSwitchTile(
+                                  value: settings.iqamaCountdown,
+                                  onChanged: notifier.setIqamaCountdown,
+                                  title: l10n.iqamaCountdownSwitch,
+                                  subtitle: l10n.iqamaCountdownHint,
+                                  icon: Icons.timer_outlined,
+                                ),
                             ],
                           ),
                           if (settings.iqamaReminder) ...[

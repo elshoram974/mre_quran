@@ -9,6 +9,7 @@ import 'package:mre_quran/core/theme/app_tokens.dart';
 import 'package:mre_quran/core/widgets/app_inert.dart';
 import 'package:mre_quran/core/widgets/app_shimmer.dart';
 import 'package:mre_quran/core/widgets/app_hero_card.dart';
+import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_alerts.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 import 'package:mre_quran/features/prayer/presentation/iqama_page.dart';
@@ -23,7 +24,8 @@ Future<PrayerPageHarness> _pump(
   PrayerSettings settings = const PrayerSettings(),
   bool allowNotifications = true,
   String locale = 'ar',
-  Size size = const Size(390, 844),
+  // Tall enough for the five prayers' rows below the switches.
+  Size size = const Size(390, 1400),
   double textScale = 1,
   ThemeData? theme,
   Widget? home,
@@ -199,6 +201,52 @@ void main() {
           .every((value) => value.silent),
       isTrue,
     );
+  });
+
+  testWidgets('the count down to the iqama is off until turned on, then '
+      'comes silent at each adhan', (tester) async {
+    final harness = await _pump(
+      tester,
+      settings: const PrayerSettings(iqamaReminder: true),
+    );
+    final notices = _iqamas(harness).length;
+    expect(harness.soon.countdowns, isEmpty);
+    await tester.tap(find.text('عدّ تنازلي حتى الإقامة'));
+    await tester.pumpAndSettle();
+    expect(harness.repository.settings.iqamaCountdown, isTrue);
+    final countdowns = harness.soon.countdowns;
+    expect(countdowns, isNotEmpty);
+    for (final alarm in countdowns) {
+      final map = alarm.toMap();
+      expect(map['silent'], isTrue);
+      expect(map['channel'], ReminderChannel.iqamaCountdown.id);
+      expect(map.containsKey('endsAdhan'), isFalse);
+      expect(map.containsKey('sound'), isFalse);
+      final gap = alarm.adhan.difference(alarm.at).inMinutes;
+      expect(PrayerSettings.defaultIqamaMinutes.values, contains(gap));
+      expect(alarm.title, startsWith('إقامة صلاة '));
+    }
+    // The notices at the iqama are as they were.
+    expect(_iqamas(harness), hasLength(notices));
+  });
+
+  testWidgets('the count down is offered only where the phone can keep it, '
+      'and only with the iqama on', (tester) async {
+    await _pump(tester);
+    expect(find.text('عدّ تنازلي حتى الإقامة'), findsNothing);
+  });
+
+  testWidgets('a phone that cannot count down has no switch for it', (
+    tester,
+  ) async {
+    await pumpPrayerPage(
+      tester,
+      home: const IqamaPage(),
+      settings: const PrayerSettings(iqamaReminder: true),
+      overrides: [prayerCountdownSupportedProvider.overrideWithValue(false)],
+    );
+    expect(find.text('صوت التنبيه'), findsOneWidget);
+    expect(find.text('عدّ تنازلي حتى الإقامة'), findsNothing);
   });
 
   testWidgets('without the notification permission it stays off, and says '

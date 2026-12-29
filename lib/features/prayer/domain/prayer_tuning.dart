@@ -124,9 +124,11 @@ class PrayerTuning {
 ///
 /// From higher up the horizon lies lower, so the sun is seen to rise earlier
 /// and set later. The correction is the one the PrayTimes calculator uses: the
-/// horizon dips by `0.0347° × √metres` below the usual `0.833°`. Fajr, Dhuhr,
-/// Asr and Isha do not depend on the horizon, so they are not moved; Maghrib
-/// follows the sunset.
+/// horizon dips by `0.0347° × √metres` below the usual `0.833°`. It holds for
+/// height above the horizon the person sees (a peak or a tower over low
+/// ground), not for a city that is high above the sea, which is why it is off
+/// until chosen (D-290). Fajr, Dhuhr and Asr do not depend on the horizon;
+/// Maghrib follows the sunset, and so does an Isha counted from it.
 abstract final class PrayerElevation {
   /// The usual altitude of the sun's centre at sunrise and sunset, in degrees.
   static const double _horizon = -0.833;

@@ -1,8 +1,6 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mre_fields/mre_fields.dart';
 
 import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
@@ -12,6 +10,7 @@ import '../../../core/time/ticking_clock.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_group_card.dart';
 import '../../../core/widgets/app_inert.dart';
+import '../../../core/widgets/app_label_value_row.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/place_name_credit.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
@@ -27,6 +26,7 @@ import '../domain/hijri_date.dart';
 import '../domain/prayer_alerts.dart';
 import '../domain/prayer_times.dart';
 import '../domain/prayer_tuning.dart';
+import 'elevation_sheet.dart';
 import 'prayer_labels.dart';
 import 'prayer_step_row.dart';
 
@@ -86,13 +86,13 @@ class PrayerTuningPage extends ConsumerWidget {
             child: ListView(
               padding: pagePadding(context),
               children: [
+                _ElevationSection(state: data),
+                const SizedBox(height: 24),
                 _SummaryCard(state: data),
                 const SizedBox(height: 24),
                 _OffsetsSection(state: data),
                 const SizedBox(height: 24),
                 _DaylightSection(settings: settings),
-                const SizedBox(height: 24),
-                _ElevationSection(state: data),
                 const SizedBox(height: 24),
                 _HijriSection(shift: settings.hijriShift),
                 // One quiet line says who gave the place's name (D-225).
@@ -117,8 +117,8 @@ class PrayerTuningPage extends ConsumerWidget {
   }
 }
 
-/// What the times are of, and what the person changed from the calculation:
-/// the first thing on the page, so it is plain where they stand.
+/// What the times are of, and what the person changed from the calculation,
+/// so it is plain where they stand.
 class _SummaryCard extends ConsumerWidget {
   const _SummaryCard({required this.state});
 
@@ -164,9 +164,9 @@ class _SummaryCard extends ConsumerWidget {
               ? l10n.prayerTuningDaylightSummer
               : l10n.prayerTuningDaylightWinter,
         ),
-      // Only a height the person typed is a change; the phone's is the
-      // calculation's own.
-      if (settings.elevation != null)
+      // Counting a height at all is a change from the calculation.
+      if (settings.elevationSource != ElevationSource.off &&
+          tuning.elevation > 0)
         l10n.prayerTuningChipElevation(
           l10n.metersCount(digits(tuning.elevation)),
         ),
@@ -373,16 +373,35 @@ class _DaylightSection extends ConsumerWidget {
   }
 }
 
-/// The height above sea level: the phone's reading, or the person's own.
-class _ElevationSection extends StatelessWidget {
+/// The height above sea level: whether the times count it, and from where.
+/// Changed in a sheet ([showElevationSheet]).
+class _ElevationSection extends ConsumerWidget {
   const _ElevationSection({required this.state});
 
-  /// The choices and the place; null while they are read.
+  /// The choices and the place; null while they are read, when the card
+  /// says nothing of the height.
   final PrayerState? state;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final digits = ref.watch(digitsFormatterProvider);
+    final state = this.state;
+    final place = state?.place;
+    final used = state?.tuning.elevation ?? 0;
+    String metres(int value) => l10n.metersCount(digits(value));
+    final status = switch (state?.settings.elevationSource) {
+      null => '',
+      ElevationSource.off => l10n.prayerTuningElevationOff,
+      ElevationSource.device when place?.altitude == null =>
+        l10n.prayerTuningElevationAutoUnknown,
+      ElevationSource.device => l10n.prayerTuningElevationAuto(metres(used)),
+      ElevationSource.manual => metres(used),
+    };
+    final shift = place == null
+        ? null
+        : PrayerElevation.shift(place, ref.watch(clockProvider)(), used);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -390,178 +409,43 @@ class _ElevationSection extends StatelessWidget {
           title: l10n.prayerTuningElevationTitle,
           subtitle: l10n.prayerTuningElevationHint,
         ),
-        _ElevationCard(state: state),
-      ],
-    );
-  }
-}
-
-class _ElevationCard extends ConsumerStatefulWidget {
-  const _ElevationCard({required this.state});
-
-  /// The choices and the place; null while they are read, when the card
-  /// says nothing of the height.
-  final PrayerState? state;
-
-  @override
-  ConsumerState<_ElevationCard> createState() => _ElevationCardState();
-}
-
-class _ElevationCardState extends ConsumerState<_ElevationCard> {
-  late final TextEditingController _controller;
-
-  PrayerSettings get _settings =>
-      widget.state?.settings ?? const PrayerSettings();
-  PrayerPlace? get _place => widget.state?.place;
-
-  /// The height saved now, which the field shows: the person's own, else the
-  /// phone's latest reading; null when there is neither.
-  static int? _savedOf(PrayerState? state) =>
-      state?.settings.elevation ?? state?.place?.altitude?.round();
-
-  /// The metres in the field, or null when it is empty or not a height.
-  static int? _draftOf(String text) => PrayerTuning.parseElevation(
-    formatDisplayDigits(text.trim(), arabic: false),
-  );
-
-  String _textOf(int? metres) =>
-      metres == null ? '' : ref.read(digitsFormatterProvider)(metres);
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = TextEditingController(text: _textOf(_savedOf(widget.state)));
-  }
-
-  @override
-  void didUpdateWidget(covariant _ElevationCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final before = _savedOf(oldWidget.state);
-    final now = _savedOf(widget.state);
-    // A new saved height (a fresh GPS reading, or the person's own) is written
-    // into the field, unless they are typing another number there.
-    if (now != before && _draftOf(_controller.text) == before) {
-      _controller.text = _textOf(now);
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _save() {
-    final metres = _draftOf(_controller.text);
-    if (metres == null || metres == _savedOf(widget.state)) return;
-    ref.read(prayerProvider.notifier).setElevation(metres);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final digits = ref.watch(digitsFormatterProvider);
-    final displayDigits = ref.watch(displayDigitsFormatterProvider);
-    String metres(int value) => l10n.metersCount(digits(value));
-    final place = _place;
-    final state = widget.state;
-    final source = state == null
-        ? ''
-        : _settings.elevation != null
-        ? l10n.prayerTuningElevationManual(metres(_settings.elevation!))
-        : place?.altitude != null
-        ? l10n.prayerTuningElevationDevice(metres(place!.altitude!.round()))
-        : l10n.prayerTuningElevationNone;
-    final used = state?.tuning.elevation;
-    final saved = _savedOf(state);
-    final shift = place == null || used == null
-        ? null
-        : PrayerElevation.shift(place, ref.watch(clockProvider)(), used);
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // The value in use first, then where it comes from.
-          Text(
-            used == null ? '' : l10n.prayerTuningElevationUsed(metres(used)),
-            style: theme.textTheme.titleMedium,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            source,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 12),
-          MRETextField(
-            controller: _controller,
-            labelText: l10n.prayerTuningElevationField,
-            suffix: Text(l10n.metersCount('').trim()),
-            keyboardType: TextInputType.number,
-            textInputAction: TextInputAction.done,
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp('[0-9٠-٩۰-۹]')),
-            ],
-            onFieldSubmitted: (_) => _save(),
-          ),
-          // Only this part follows the typing.
-          ValueListenableBuilder<TextEditingValue>(
-            valueListenable: _controller,
-            builder: (context, value, _) {
-              final draft = _draftOf(value.text);
-              final invalid = draft == null && value.text.trim().isNotEmpty;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (invalid) ...[
-                    const SizedBox(height: 8),
-                    AppNotice(
-                      l10n.prayerTuningElevationInvalid(
-                        displayDigits('0'),
-                        displayDigits('${PrayerTuning.maxElevation}'),
-                      ),
-                      error: true,
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      // Nothing to save while the field holds the saved
-                      // height, or no height at all.
-                      FilledButton(
-                        onPressed: draft == null || draft == saved
-                            ? null
-                            : _save,
-                        child: Text(l10n.prayerTuningElevationSave),
-                      ),
-                      if (_settings.elevation != null)
-                        TextButton(
-                          onPressed: () => ref
-                              .read(prayerProvider.notifier)
-                              .setElevation(null),
-                          child: Text(l10n.prayerTuningElevationUseDevice),
-                        ),
-                    ],
-                  ),
-                ],
-              );
-            },
-          ),
-          if (shift != null && shift.sunset > 0) ...[
-            const SizedBox(height: 8),
-            AppNotice(
-              l10n.prayerTuningElevationEffect(
-                l10n.minutesCount(shift.sunset, digits(shift.sunset)),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AppLabelValueRow(
+                label: Text(
+                  l10n.prayerTuningElevationStatus,
+                  style: theme.textTheme.bodyLarge,
+                ),
+                value: Text(
+                  status,
+                  textAlign: TextAlign.end,
+                  style: theme.textTheme.titleMedium,
+                ),
               ),
-              icon: Icons.landscape_outlined,
-            ),
-          ],
-        ],
-      ),
+              if (shift != null && shift.sunset > 0) ...[
+                const SizedBox(height: 8),
+                AppNotice(
+                  l10n.prayerTuningElevationEffect(
+                    l10n.minutesCount(shift.sunset, digits(shift.sunset)),
+                  ),
+                  icon: Icons.landscape_outlined,
+                ),
+              ],
+              const SizedBox(height: 12),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: FilledButton.tonalIcon(
+                  onPressed: () => showElevationSheet(context),
+                  icon: const Icon(Icons.edit_outlined),
+                  label: Text(l10n.prayerTuningElevationEdit),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

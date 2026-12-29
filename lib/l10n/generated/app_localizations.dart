@@ -6252,8 +6252,62 @@ abstract class AppLocalizations {
   /// No description provided for @prayerTuningElevationHint.
   ///
   /// In en, this message translates to:
-  /// **'It moves sunrise and Maghrib only: the higher you are, the earlier the sun rises and the later it sets. If you live on a high floor, type your own height.'**
+  /// **'It moves sunrise and Maghrib (and Isha in Umm al-Qura and Qatar). What counts is your height above the horizon you see, not above the sea, so keep it off unless you see the horizon from somewhere high, such as a peak or a tower.'**
   String get prayerTuningElevationHint;
+
+  /// No description provided for @prayerTuningElevationStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'In the times'**
+  String get prayerTuningElevationStatus;
+
+  /// No description provided for @prayerTuningElevationOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Not counted'**
+  String get prayerTuningElevationOff;
+
+  /// No description provided for @prayerTuningElevationAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic: {metres}'**
+  String prayerTuningElevationAuto(String metres);
+
+  /// No description provided for @prayerTuningElevationAutoUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic, no reading'**
+  String get prayerTuningElevationAutoUnknown;
+
+  /// No description provided for @prayerTuningElevationEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get prayerTuningElevationEdit;
+
+  /// No description provided for @prayerTuningElevationChoiceOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t count it'**
+  String get prayerTuningElevationChoiceOff;
+
+  /// No description provided for @prayerTuningElevationChoiceOffHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The times of sea level'**
+  String get prayerTuningElevationChoiceOffHint;
+
+  /// No description provided for @prayerTuningElevationChoiceAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic from the phone'**
+  String get prayerTuningElevationChoiceAuto;
+
+  /// No description provided for @prayerTuningElevationChoiceManual.
+  ///
+  /// In en, this message translates to:
+  /// **'I type the height'**
+  String get prayerTuningElevationChoiceManual;
 
   /// No description provided for @prayerTuningElevationField.
   ///
@@ -6264,26 +6318,14 @@ abstract class AppLocalizations {
   /// No description provided for @prayerTuningElevationDevice.
   ///
   /// In en, this message translates to:
-  /// **'From the phone\'s GPS: {metres}'**
+  /// **'GPS reading: {metres} (approximate)'**
   String prayerTuningElevationDevice(String metres);
 
   /// No description provided for @prayerTuningElevationNone.
   ///
   /// In en, this message translates to:
-  /// **'The phone gave no height, so the times are worked out at sea level.'**
+  /// **'The phone gave no height, so the times stay those of sea level.'**
   String get prayerTuningElevationNone;
-
-  /// No description provided for @prayerTuningElevationManual.
-  ///
-  /// In en, this message translates to:
-  /// **'A height you typed: {metres}'**
-  String prayerTuningElevationManual(String metres);
-
-  /// No description provided for @prayerTuningElevationUseDevice.
-  ///
-  /// In en, this message translates to:
-  /// **'Use the phone\'s reading'**
-  String get prayerTuningElevationUseDevice;
 
   /// No description provided for @prayerTuningElevationSave.
   ///
@@ -6813,6 +6855,36 @@ abstract class AppLocalizations {
   /// **'Turn it off for a silent notice.'**
   String get iqamaSoundHint;
 
+  /// No description provided for @iqamaCountdownSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Count down to the iqama'**
+  String get iqamaCountdownSwitch;
+
+  /// No description provided for @iqamaCountdownHint.
+  ///
+  /// In en, this message translates to:
+  /// **'From the adhan, a silent notification shows the time left to the iqama, to the second, and goes by itself then.'**
+  String get iqamaCountdownHint;
+
+  /// No description provided for @iqamaCountdownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The iqama of {prayer}'**
+  String iqamaCountdownTitle(String prayer);
+
+  /// No description provided for @iqamaCountdownBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Time left to the iqama · at {time}'**
+  String iqamaCountdownBody(String time);
+
+  /// No description provided for @iqamaCountdownChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Count down to the iqama'**
+  String get iqamaCountdownChannelName;
+
   /// No description provided for @iqamaTimesTitle.
   ///
   /// In en, this message translates to:
@@ -6926,12 +6998,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Calculated {time}'**
   String prayerTuningCalculated(String time);
-
-  /// No description provided for @prayerTuningElevationUsed.
-  ///
-  /// In en, this message translates to:
-  /// **'Height used in the calculation: {metres}'**
-  String prayerTuningElevationUsed(String metres);
 
   /// No description provided for @creditsAudioIqama.
   ///

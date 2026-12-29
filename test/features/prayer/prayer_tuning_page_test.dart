@@ -8,6 +8,7 @@ import 'package:mre_quran/core/notifications/reminder_scheduler_provider.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/core/theme/app_tokens.dart';
 import 'package:mre_quran/core/widgets/app_inert.dart';
+import 'package:mre_quran/core/widgets/app_label_value_row.dart';
 import 'package:mre_quran/core/widgets/app_shimmer.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_alerts.dart';
@@ -49,11 +50,31 @@ Future<MemoryPrayerRepository> _pumpTuning(
   hold: hold,
 )).repository;
 
-/// What the height field holds.
-String _fieldText(WidgetTester tester) =>
-    tester.widget<EditableText>(find.byType(EditableText)).controller.text;
+/// What the height card says is used.
+String _status(WidgetTester tester) => tester
+    .widget<Text>(
+      find
+          .descendant(
+            of: find.byType(AppLabelValueRow),
+            matching: find.byType(Text),
+          )
+          .last,
+    )
+    .data!;
 
-/// Whether the height's save button can be pressed.
+/// Opens the sheet where the height is chosen.
+Future<void> _editHeight(WidgetTester tester, [String label = 'تعديل']) async {
+  await tester.tap(find.text(label));
+  await tester.pumpAndSettle();
+}
+
+/// Taps one of the sheet's choices.
+Future<void> _pick(WidgetTester tester, ElevationSource source) async {
+  await tester.tap(find.byKey(ValueKey(source)));
+  await tester.pumpAndSettle();
+}
+
+/// Whether the sheet's save button can be pressed.
 bool _saveEnabled(WidgetTester tester) => tester
     .widget<FilledButton>(find.widgetWithText(FilledButton, 'حفظ'))
     .enabled;
@@ -91,11 +112,15 @@ void main() {
       expect(find.textContaining('لم تغيّر شيئًا'), findsNothing);
     });
 
-    testWidgets('a height from the phone is not counted as a change', (
+    testWidgets('the phone\'s height is a change only once it is chosen', (
       tester,
     ) async {
       await _pumpTuning(tester, place: PrayerPlace(30.04, 31.24, altitude: 80));
       expect(find.textContaining('لم تغيّر شيئًا'), findsOneWidget);
+      await _editHeight(tester);
+      await _pick(tester, ElevationSource.device);
+      await revealOnPage(tester, find.text('الارتفاع: ٨٠ م'));
+      expect(find.text('الارتفاع: ٨٠ م'), findsOneWidget);
     });
   });
 
@@ -118,7 +143,8 @@ void main() {
     testWidgets('a step later or earlier moves that prayer and its words', (
       tester,
     ) async {
-      final repository = await _pumpTuning(tester);
+      // Tall enough for the five rows below the height and the summary.
+      final repository = await _pumpTuning(tester, size: const Size(390, 1400));
       expect(find.text('كما هو محسوب'), findsNWidgets(5));
 
       final later = find.byTooltip('تأخير دقيقة').first;
@@ -203,122 +229,119 @@ void main() {
   });
 
   group('height above sea level', () {
-    testWidgets('the phone\'s reading is shown, and a typed one replaces it', (
+    testWidgets('stands first on the page, counted by nothing until chosen', (
       tester,
     ) async {
       final repository = await _pumpTuning(
         tester,
         place: PrayerPlace(30.04, 31.24, altitude: 40),
       );
-      await revealOnPage(tester, find.text('الارتفاع عن سطح البحر'));
-      await revealOnPage(tester, find.textContaining('من GPS الهاتف'));
-      expect(find.textContaining('من GPS الهاتف: ٤٠ م'), findsOneWidget);
+      expect(_status(tester), 'غير محسوب');
+      expect(find.byType(EditableText), findsNothing);
+      expect(
+        tester.getTopLeft(find.text('الارتفاع عن سطح البحر')).dy,
+        lessThan(tester.getTopLeft(find.textContaining('هذه مواقيت')).dy),
+      );
+      // The value stands at the row's end, the words at its start.
+      expect(
+        tester.getCenter(find.text('غير محسوب')).dx,
+        lessThan(tester.getCenter(find.text('في الحساب')).dx),
+      );
+      expect(repository.settings.elevationSource, ElevationSource.off);
+    });
 
+    testWidgets('a typed height, the phone\'s reading, and none', (
+      tester,
+    ) async {
+      final repository = await _pumpTuning(
+        tester,
+        place: PrayerPlace(30.04, 31.24, altitude: 40),
+      );
+      await _editHeight(tester);
+      // No field until the person says they will type.
+      expect(find.byType(EditableText), findsNothing);
+      expect(find.textContaining('قراءة GPS: ٤٠ م'), findsOneWidget);
+      await _pick(tester, ElevationSource.manual);
       await tester.enterText(find.byType(EditableText), '٣٠٠');
       await tester.pump();
       await tester.tap(find.text('حفظ'));
       await tester.pumpAndSettle();
       expect(repository.settings.elevation, 300);
-      await revealOnPage(tester, find.textContaining('ارتفاع كتبته أنت'));
-      expect(find.textContaining('ارتفاع كتبته أنت: ٣٠٠ م'), findsOneWidget);
+      expect(_status(tester), '٣٠٠ م');
       // What it does to the day.
       expect(find.textContaining('الشروق أبكر والمغرب أبعد بنحو'), findsOne);
 
-      await tester.tap(find.text('استخدم قراءة الهاتف'));
-      await tester.pumpAndSettle();
-      expect(repository.settings.elevation, isNull);
-      expect(find.textContaining('من GPS الهاتف: ٤٠ م'), findsOneWidget);
-      // The field follows back to the phone's reading.
-      expect(_fieldText(tester), '٤٠');
+      await _editHeight(tester);
+      // The sheet comes back with the typed number in its field.
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+        '٣٠٠',
+      );
+      await _pick(tester, ElevationSource.device);
+      expect(repository.settings.elevationSource, ElevationSource.device);
+      expect(_status(tester), 'تلقائي: ٤٠ م');
+
+      await _editHeight(tester);
+      await _pick(tester, ElevationSource.off);
+      expect(repository.settings.elevationSource, ElevationSource.off);
+      expect(_status(tester), 'غير محسوب');
+      expect(find.textContaining('الشروق أبكر'), findsNothing);
     });
 
     testWidgets('a number out of range is refused with the range', (
       tester,
     ) async {
       final repository = await _pumpTuning(tester);
-      await revealOnPage(tester, find.text('الارتفاع عن سطح البحر'));
-      await revealOnPage(tester, find.text('حفظ'));
+      await _editHeight(tester);
+      await _pick(tester, ElevationSource.manual);
+      expect(_saveEnabled(tester), isFalse);
       await tester.enterText(find.byType(EditableText), '99999');
       await tester.pumpAndSettle();
       expect(find.text('اكتب رقمًا من ٠ إلى ٩٠٠٠'), findsOneWidget);
       expect(_saveEnabled(tester), isFalse);
-      await tester.tap(find.text('حفظ'));
+      await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
-      expect(repository.settings.elevation, isNull);
-    });
+      expect(repository.settings.elevationSource, ElevationSource.off);
 
-    testWidgets('save is off while the field holds the saved height', (
-      tester,
-    ) async {
-      final repository = await _pumpTuning(
-        tester,
-        place: PrayerPlace(30.04, 31.24, altitude: 40),
-      );
-      await revealOnPage(tester, find.text('حفظ'));
-      expect(_fieldText(tester), '٤٠');
-      expect(_saveEnabled(tester), isFalse);
-
-      await tester.enterText(find.byType(EditableText), '41');
-      await tester.pump();
-      expect(_saveEnabled(tester), isTrue);
-      // The same number in other digits is the same height.
-      await tester.enterText(find.byType(EditableText), '40');
-      await tester.pump();
-      expect(_saveEnabled(tester), isFalse);
-      await tester.enterText(find.byType(EditableText), '');
-      await tester.pump();
-      expect(_saveEnabled(tester), isFalse);
-      expect(find.text('اكتب رقمًا من ٠ إلى ٩٠٠٠'), findsNothing);
-
-      await tester.enterText(find.byType(EditableText), '٦٠');
-      await tester.pump();
-      await tester.tap(find.text('حفظ'));
+      await tester.enterText(find.byType(EditableText), '60');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
       expect(repository.settings.elevation, 60);
-      expect(_saveEnabled(tester), isFalse);
+      expect(find.byType(EditableText), findsNothing);
     });
 
-    testWidgets('a new reading from the phone is written into the field', (
+    testWidgets('automatic with no reading from the phone says so', (
       tester,
     ) async {
-      final repository = await _pumpTuning(
-        tester,
-        place: PrayerPlace(30.04, 31.24, altitude: 40),
-      );
-      await revealOnPage(tester, find.text('حفظ'));
-      final notifier = ProviderScope.containerOf(
-        tester.element(find.byType(PrayerTuningPage)),
-      ).read(prayerProvider.notifier);
-
-      await notifier.setPlace(
-        PrayerPlace(30.04, 31.24, altitude: 55),
-        automaticLocation: true,
-      );
-      await tester.pumpAndSettle();
-      expect(_fieldText(tester), '٥٥');
-      expect(find.textContaining('من GPS الهاتف: ٥٥ م'), findsOneWidget);
-      expect(repository.place!.altitude, 55);
-      expect(repository.settings.elevation, isNull);
-      expect(_saveEnabled(tester), isFalse);
-
-      // A number being typed is not taken away from the person.
-      await tester.enterText(find.byType(EditableText), '300');
-      await notifier.setPlace(
-        PrayerPlace(30.04, 31.24, altitude: 70),
-        automaticLocation: true,
-      );
-      await tester.pumpAndSettle();
-      expect(_fieldText(tester), '300');
-      expect(_saveEnabled(tester), isTrue);
+      await _pumpTuning(tester);
+      await _editHeight(tester);
+      expect(find.textContaining('لم يعطِ الهاتف ارتفاعًا'), findsOneWidget);
+      await _pick(tester, ElevationSource.device);
+      expect(_status(tester), 'تلقائي، بلا قراءة');
     });
 
-    testWidgets('with no reading from the phone, it says so', (tester) async {
-      await _pumpTuning(tester);
-      await revealOnPage(
+    testWidgets('the sheet fits a narrow phone with large text, in English '
+        'and dark', (tester) async {
+      final repository = await _pumpTuning(
         tester,
-        find.textContaining('لم يعطِ الهاتف ارتفاعًا'),
+        locale: 'en',
+        theme: AppTheme.dark,
+        size: const Size(320, 640),
+        textScale: 2,
+        place: PrayerPlace(30.04, 31.24, altitude: 40),
       );
-      expect(find.textContaining('مستوى سطح البحر'), findsOneWidget);
+      await revealOnPage(tester, find.text('Change'));
+      await _editHeight(tester, 'Change');
+      await tester.ensureVisible(
+        find.byKey(const ValueKey(ElevationSource.manual)),
+      );
+      await _pick(tester, ElevationSource.manual);
+      await tester.ensureVisible(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(repository.settings.elevation, 40);
     });
   });
 
@@ -463,9 +486,9 @@ void main() {
       testWidgets('Arabic fits when $name', (tester) async {
         await _pumpTuning(tester, size: size);
         for (final title in [
+          'الارتفاع عن سطح البحر',
           'تقديم وتأخير الصلوات',
           'التوقيت الصيفي',
-          'الارتفاع عن سطح البحر',
           'تعديل التاريخ الهجري',
         ]) {
           await revealOnPage(tester, find.text(title));
@@ -482,12 +505,15 @@ void main() {
         size: const Size(320, 640),
         textScale: 2,
       );
+      await revealOnPage(tester, find.text('Height above sea level'));
       // The summary says what the times are of, and that nothing is changed.
-      expect(find.textContaining('You have changed nothing'), findsOneWidget);
+      await revealOnPage(
+        tester,
+        find.textContaining('You have changed nothing'),
+      );
       for (final title in [
         'Move the prayers',
         'Summer time',
-        'Height above sea level',
         'Adjust the Hijri date',
       ]) {
         await revealOnPage(tester, find.text(title));

@@ -326,11 +326,13 @@ void main() {
         settings: PrayerSettings(
           adhkarReminder: true,
           iqamaReminder: true,
+          iqamaCountdown: true,
           alerts: DailyPrayer.values.toSet(),
         ),
         now: _now,
         days: PrayerAlertPlan.maxDays,
         sunrise: true,
+        countdown: true,
       );
       expect(alerts.map((a) => a.id).toSet(), hasLength(alerts.length));
       for (final kind in PrayerAlertKind.values) {
@@ -340,6 +342,8 @@ void main() {
           PrayerAlertKind.atTime => PrayerAlertPlan.firstAtTimeId,
           PrayerAlertKind.beforePrayer => PrayerAlertPlan.firstBeforeId,
           PrayerAlertKind.iqama => PrayerAlertPlan.firstIqamaId,
+          PrayerAlertKind.iqamaCountdown =>
+            PrayerAlertPlan.firstIqamaCountdownId,
           PrayerAlertKind.sunrise => PrayerAlertPlan.firstSunriseId,
         };
         expect(
@@ -1147,23 +1151,38 @@ void main() {
       expect(c.read(prayerProvider).value!.tuning.elevation, 0);
     });
 
-    test(
-      'without a typed height, the place\'s own GPS height is used',
-      () async {
-        final c = container(
-          scheduler: FakeReminderScheduler(),
-          location: FakeLocationSource(requestResult: _cairo),
-        );
-        await c.read(prayerProvider.future);
-        final notifier = c.read(prayerProvider.notifier);
-        await notifier.setPlace(PrayerPlace(30.0444, 31.2357, altitude: 75));
-        expect(c.read(prayerProvider).value!.tuning.elevation, 75);
-        await notifier.setElevation(10);
-        expect(c.read(prayerProvider).value!.tuning.elevation, 10);
-        await notifier.setElevation(null);
-        expect(c.read(prayerProvider).value!.tuning.elevation, 75);
-      },
-    );
+    test('the height is counted only once the person chooses where it comes '
+        'from', () async {
+      final c = container(
+        scheduler: FakeReminderScheduler(),
+        location: FakeLocationSource(requestResult: _cairo),
+      );
+      await c.read(prayerProvider.future);
+      final notifier = c.read(prayerProvider.notifier);
+      await notifier.setPlace(PrayerPlace(30.0444, 31.2357, altitude: 75));
+      int used() => c.read(prayerProvider).value!.tuning.elevation;
+      expect(used(), 0);
+      await notifier.setElevation(null, device: true);
+      expect(used(), 75);
+      await notifier.setElevation(10);
+      expect(used(), 10);
+      await notifier.setElevation(null);
+      expect(used(), 0);
+    });
+
+    test('the phone\'s height follows the person to a new place', () async {
+      final c = container(
+        scheduler: FakeReminderScheduler(),
+        location: FakeLocationSource(requestResult: _cairo),
+      );
+      await c.read(prayerProvider.future);
+      final notifier = c.read(prayerProvider.notifier);
+      await notifier.setPlace(PrayerPlace(30.0444, 31.2357, altitude: 75));
+      await notifier.setElevation(null, device: true);
+      await notifier.setPlace(PrayerPlace(31.2001, 29.9187, altitude: 12));
+      expect(c.read(prayerProvider).value!.settings.deviceElevation, isTrue);
+      expect(c.read(prayerProvider).value!.tuning.elevation, 12);
+    });
 
     test('summer time and the Hijri date are saved and shared', () async {
       final repo = MemoryPrayerRepository();

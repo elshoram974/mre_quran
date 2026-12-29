@@ -669,7 +669,8 @@
     wrong for the place. The person says so; the page also says which the phone is on now. *Summer* adds an hour only
     when the phone is not on summer time already, and *winter* takes it off only when it is, so a right clock is never
     moved twice.
-  - **Height above sea level:** the phone's GPS height when the place came from the device (kept with the place,
+  - **Height above sea level** (superseded by D-290: off until chosen, and an Isha counted from Maghrib follows
+    it): the phone's GPS height when the place came from the device (kept with the place,
     read at no cost and with no new permission), or one the person types (0 to 9000 m). A typed height is dropped when
     the place moves more than a kilometre, but not for the few metres a GPS fix wanders. The height lowers the
     horizon, which brings sunrise earlier and sunset (and so Maghrib) later by `0.0347° × √metres`, the PrayTimes
@@ -4387,3 +4388,33 @@ The owner's requests.
   so often, and past half the budget they wait behind the prayers of the days to come.
 - **Patching:** native code on both platforms and a `<queries>` entry, so it needs a store release. Brought to an
   older install by a patch, the sound choice hides itself; coming every so often works there.
+
+## D-290: The height above sea level is counted only when the person chooses it
+
+- **Asked** (2026-12-29): the automatic height was thought to make the adhan's times wrong. It is off until
+  chosen, stands first on the tuning page as a line saying what is counted, and is changed in a sheet: none, the
+  phone's reading, or a typed number.
+- **Why off:** the correction holds for height above the horizon the person sees (a peak or a tower over low
+  ground), not for a city that stands high above the sea.
+  The phone's reading is also rough: Android gives the height above the WGS84 ellipsoid, not the sea, and GPS
+  heights wander by tens of metres.
+- **Existing phones:** a height the person typed stays. Settings without one now count none, so sunrise comes
+  later and Maghrib earlier by the minutes the phone's reading had moved them (about one to two minutes at Cairo's
+  usual readings, more the higher the reading). A typed height is dropped to none, not to the phone's reading, when
+  the place moves on.
+- **The formula** (`0.0347° × √metres`, PrayTimes) agrees with NOAA's solar calculation of the same dip to within
+  a few hundredths of a minute, and is kept. With refraction allowed for, the dip would be `0.0293°`, under a
+  minute's difference up to 1000 m at Cairo.
+- **Fixed:** where Isha is a set time after Maghrib (Umm al-Qura, Qatar), the library counted it from the sunset
+  before the height, so the gap shrank. The height now moves Isha with Maghrib.
+
+## D-291: The time left to the iqama may be shown as a count down
+
+- **Asked** (2026-12-29): the same count down as before the adhan, from the adhan to the iqama, with its own
+  switch on the iqama page. Off until turned on.
+- **How:** Android's own prayer notices, with their countdown: it comes at the adhan, silent (the adhan is
+  playing), in a channel of its own, and goes by itself at the iqama. It follows each prayer's iqama switch and
+  gap, and there is none for the Friday prayer.
+- **Where:** Android only, as the count down before the adhan. An iPhone would need a Live Activity, so the switch
+  is not shown there.
+- **Patching:** Dart only; the native count down is the one released in 1.4.0+13.

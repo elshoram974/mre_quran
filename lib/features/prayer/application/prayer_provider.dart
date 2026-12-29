@@ -332,7 +332,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
         var settings = current.settings;
         final moved = held != null && held.distanceKm(next) > _sameHeightKm;
         if (moved && settings.elevation != null) {
-          settings = settings.copyWith(automaticElevation: true);
+          settings = settings.copyWith(height: (typed: null, device: false));
           unawaited(_repository.saveSettings(settings));
         }
         state = AsyncData(PrayerState(settings: settings, place: next));
@@ -536,6 +536,12 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
     ),
   );
 
+  /// Shows or hides the count down from the adhan to the iqama.
+  Future<void> setIqamaCountdown(bool on) => _change(
+    needsPermission: false,
+    change: (settings) => settings.copyWith(iqamaCountdown: on),
+  );
+
   /// Puts the iqama of [prayer] [minutes] after its adhan, between
   /// [PrayerSettings.minIqama] and [PrayerSettings.maxIqama].
   Future<void> setIqamaMinutes(DailyPrayer prayer, int minutes) => _change(
@@ -612,14 +618,16 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
     change: (settings) => settings.copyWith(daylight: daylight),
   );
 
-  /// Sets the height above sea level in metres; null follows the phone's GPS.
-  Future<void> setElevation(int? metres) => _change(
+  /// Sets the height the times are worked out at: [metres] the person typed,
+  /// else the phone's GPS reading with [device], else none (sea level).
+  Future<void> setElevation(int? metres, {bool device = false}) => _change(
     needsPermission: false,
-    change: (settings) => metres == null
-        ? settings.copyWith(automaticElevation: true)
-        : settings.copyWith(
-            elevation: metres.clamp(0, PrayerTuning.maxElevation),
-          ),
+    change: (settings) => settings.copyWith(
+      height: (
+        typed: metres?.clamp(0, PrayerTuning.maxElevation),
+        device: device,
+      ),
+    ),
   );
 
   /// Moves the Hijri date by [days], at most
@@ -683,7 +691,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
         before != null &&
         place != null &&
         before.distanceKm(place) > _sameHeightKm) {
-      settings = settings.copyWith(automaticElevation: true);
+      settings = settings.copyWith(height: (typed: null, device: false));
     }
     state = AsyncData(PrayerState(settings: settings, place: place));
     try {
@@ -798,6 +806,8 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
   static Duration _lateness(PrayerAlertKind kind) => switch (kind) {
     PrayerAlertKind.atTime => const Duration(minutes: 30),
     PrayerAlertKind.iqama => const Duration(minutes: 15),
+    // A count down ends at its iqama.
+    PrayerAlertKind.iqamaCountdown => Duration.zero,
     PrayerAlertKind.afterPrayer => const Duration(hours: 1),
     PrayerAlertKind.beforePrayer => Duration.zero,
     PrayerAlertKind.sunrise => const Duration(minutes: 30),
@@ -966,6 +976,8 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
         settings: settings,
         now: ref.read(clockProvider)(),
         days: planDays,
+        // Only Android counts down inside a notification.
+        countdown: defaultTargetPlatform == TargetPlatform.android,
         sunrise:
             ref.read(adhanSettingsProvider).value?.sunriseBirds ??
             const AdhanSettings().sunriseBirds,
@@ -988,7 +1000,9 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
           PrayerAlertKind.beforePrayer => HadithOccasion.before,
           PrayerAlertKind.atTime => HadithOccasion.adhan,
           PrayerAlertKind.afterPrayer => HadithOccasion.after,
-          PrayerAlertKind.iqama || PrayerAlertKind.sunrise => null,
+          PrayerAlertKind.iqama ||
+          PrayerAlertKind.iqamaCountdown ||
+          PrayerAlertKind.sunrise => null,
         };
         return occasion == null
             ? null
@@ -1099,9 +1113,32 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
         );
       }
 
+      PrayerSoonAlarm toIqamaOf(PrayerAlert alert) {
+        final iqama = alert.at.add(
+          Duration(minutes: settings.iqamaAfter(alert.prayer)),
+        );
+        final prayer = _alertName(l10n, alert);
+        return PrayerSoonAlarm(
+          id: alert.id,
+          key: alert.key,
+          at: alert.at,
+          adhan: iqama,
+          title: l10n.iqamaCountdownTitle(prayer),
+          body: l10n.iqamaCountdownBody(clock(iqama)),
+          channel: ReminderChannel.iqamaCountdown.id,
+          channelName: l10n.iqamaCountdownChannelName,
+          sound: null,
+          // The adhan is playing when it comes.
+          silent: true,
+        );
+      }
+
       _PlainNotice plainOf(PrayerAlert alert) {
         final prayer = _alertName(l10n, alert);
         return switch (alert.kind) {
+          PrayerAlertKind.iqamaCountdown => throw StateError(
+            'A count down has no plain form',
+          ),
           PrayerAlertKind.beforePrayer => (
             title: l10n.prayerSoonTitle(prayer),
             body: withHadith(
@@ -1193,7 +1230,9 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
           sound: settings.beforeSound,
           alarms: [
             for (final alert in notices)
-              if (counts(alert))
+              if (alert.kind == PrayerAlertKind.iqamaCountdown)
+                toIqamaOf(alert)
+              else if (counts(alert))
                 soonOf(alert)
               else
                 _plainAlarm(alert, plainOf(alert)),
@@ -1215,14 +1254,14 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
         await ref.read(prayerSoonPlatformProvider).cancelAll();
       }
       // Elsewhere, or when Android did not take them: the plugin, within its
-      // limit, and without the countdown.
+      // limit, and without the countdowns.
       // On iOS the last of them is followed by a notice to open the app, as
       // nothing plans again until it is opened.
       final ios = defaultTargetPlatform == TargetPlatform.iOS;
-      final planned = PrayerAlertPlan.within(
-        notices,
-        ios ? notificationLimit - 1 : notificationLimit,
-      );
+      final planned = PrayerAlertPlan.within([
+        for (final alert in notices)
+          if (alert.kind != PrayerAlertKind.iqamaCountdown) alert,
+      ], ios ? notificationLimit - 1 : notificationLimit);
       for (final alert in planned) {
         final notice = plainOf(alert);
         await _scheduler.scheduleOnce(

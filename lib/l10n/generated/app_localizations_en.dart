@@ -3749,27 +3749,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get prayerTuningElevationHint =>
-      'It moves sunrise and Maghrib only: the higher you are, the earlier the sun rises and the later it sets. If you live on a high floor, type your own height.';
+      'It moves sunrise and Maghrib (and Isha in Umm al-Qura and Qatar). What counts is your height above the horizon you see, not above the sea, so keep it off unless you see the horizon from somewhere high, such as a peak or a tower.';
+
+  @override
+  String get prayerTuningElevationStatus => 'In the times';
+
+  @override
+  String get prayerTuningElevationOff => 'Not counted';
+
+  @override
+  String prayerTuningElevationAuto(String metres) {
+    return 'Automatic: $metres';
+  }
+
+  @override
+  String get prayerTuningElevationAutoUnknown => 'Automatic, no reading';
+
+  @override
+  String get prayerTuningElevationEdit => 'Change';
+
+  @override
+  String get prayerTuningElevationChoiceOff => 'Don\'t count it';
+
+  @override
+  String get prayerTuningElevationChoiceOffHint => 'The times of sea level';
+
+  @override
+  String get prayerTuningElevationChoiceAuto => 'Automatic from the phone';
+
+  @override
+  String get prayerTuningElevationChoiceManual => 'I type the height';
 
   @override
   String get prayerTuningElevationField => 'Height in metres';
 
   @override
   String prayerTuningElevationDevice(String metres) {
-    return 'From the phone\'s GPS: $metres';
+    return 'GPS reading: $metres (approximate)';
   }
 
   @override
   String get prayerTuningElevationNone =>
-      'The phone gave no height, so the times are worked out at sea level.';
-
-  @override
-  String prayerTuningElevationManual(String metres) {
-    return 'A height you typed: $metres';
-  }
-
-  @override
-  String get prayerTuningElevationUseDevice => 'Use the phone\'s reading';
+      'The phone gave no height, so the times stay those of sea level.';
 
   @override
   String get prayerTuningElevationSave => 'Save';
@@ -4098,6 +4119,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get iqamaSoundHint => 'Turn it off for a silent notice.';
 
   @override
+  String get iqamaCountdownSwitch => 'Count down to the iqama';
+
+  @override
+  String get iqamaCountdownHint =>
+      'From the adhan, a silent notification shows the time left to the iqama, to the second, and goes by itself then.';
+
+  @override
+  String iqamaCountdownTitle(String prayer) {
+    return 'The iqama of $prayer';
+  }
+
+  @override
+  String iqamaCountdownBody(String time) {
+    return 'Time left to the iqama · at $time';
+  }
+
+  @override
+  String get iqamaCountdownChannelName => 'Count down to the iqama';
+
+  @override
   String get iqamaTimesTitle => 'How long after the adhan?';
 
   @override
@@ -4172,11 +4213,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String prayerTuningCalculated(String time) {
     return 'Calculated $time';
-  }
-
-  @override
-  String prayerTuningElevationUsed(String metres) {
-    return 'Height used in the calculation: $metres';
   }
 
   @override

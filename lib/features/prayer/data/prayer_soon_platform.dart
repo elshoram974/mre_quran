@@ -2,11 +2,12 @@ import 'package:flutter/services.dart';
 
 import '../../../core/diagnostics/app_logger.dart';
 
-/// One prayer notice for Android to show at its time: the reminder a while
-/// before the adhan with a countdown to it, or (with [countdown] false) a
-/// plain notice such as the one at the iqama.
+/// One prayer notice for Android to show at its time: a count down to a
+/// moment (the reminder a while before the adhan, the one from the adhan to the
+/// iqama), or (with [countdown] false) a plain notice such as the one at the
+/// iqama.
 class PrayerSoonAlarm {
-  /// Creates a reminder with a countdown. [id] is stable for a prayer and day.
+  /// Creates a count down to [adhan]. [id] is stable for a prayer and day.
   const PrayerSoonAlarm({
     required this.id,
     required this.key,
@@ -19,9 +20,9 @@ class PrayerSoonAlarm {
     required this.sound,
     this.detail,
     this.payload,
+    this.silent,
   }) : countdown = true,
        endsAdhan = false,
-       silent = null,
        settingsPayload = null;
 
   /// Creates a plain notice, not shown once [until] has passed.
@@ -54,8 +55,8 @@ class PrayerSoonAlarm {
   /// When the reminder appears.
   final DateTime at;
 
-  /// When the adhan is: where the countdown ends and the reminder goes. For
-  /// a plain notice, the time after which it is too late to show.
+  /// Where the countdown ends and the notice goes: the adhan, or the iqama.
+  /// For a plain notice, the time after which it is too late to show.
   final DateTime adhan;
 
   /// Whether it counts down to [adhan]; otherwise it is a plain notice.

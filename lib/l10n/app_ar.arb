@@ -2167,9 +2167,25 @@
   "prayerTuningPhoneWinter": "ساعة هاتفك الآن على التوقيت الشتوي (القياسي).",
   "prayerTuningDaylightShifted": "الأوقات مُزاحة ساعة كاملة عن ساعة هاتفك.",
   "prayerTuningElevationTitle": "الارتفاع عن سطح البحر",
-  "prayerTuningElevationHint": "يؤثر على الشروق والمغرب فقط: كلما علوت رأيت الشمس تشرق أبكر وتغيب أبعد. إن كنت ساكنًا في دور عالٍ فاكتب ارتفاعك بنفسك.",
+  "prayerTuningElevationHint": "يؤثر على الشروق والمغرب (والعشاء في أم القرى وقطر). المقصود ارتفاعك فوق الأفق الذي تراه لا فوق البحر، فاتركه بلا حساب إلا إن كنت ترى الأفق من مكان عالٍ كقمة أو برج.",
+  "prayerTuningElevationStatus": "في الحساب",
+  "prayerTuningElevationOff": "غير محسوب",
+  "prayerTuningElevationAuto": "تلقائي: {metres}",
+  "@prayerTuningElevationAuto": {
+    "placeholders": {
+      "metres": {
+        "type": "String"
+      }
+    }
+  },
+  "prayerTuningElevationAutoUnknown": "تلقائي، بلا قراءة",
+  "prayerTuningElevationEdit": "تعديل",
+  "prayerTuningElevationChoiceOff": "لا يُحسب",
+  "prayerTuningElevationChoiceOffHint": "مواقيت مستوى سطح البحر",
+  "prayerTuningElevationChoiceAuto": "تلقائي من الهاتف",
+  "prayerTuningElevationChoiceManual": "أكتب الارتفاع بنفسي",
   "prayerTuningElevationField": "الارتفاع بالمتر",
-  "prayerTuningElevationDevice": "من GPS الهاتف: {metres}",
+  "prayerTuningElevationDevice": "قراءة GPS: {metres} (تقريبية)",
   "@prayerTuningElevationDevice": {
     "placeholders": {
       "metres": {
@@ -2177,16 +2193,7 @@
       }
     }
   },
-  "prayerTuningElevationNone": "لم يعطِ الهاتف ارتفاعًا، فالحساب عند مستوى سطح البحر.",
-  "prayerTuningElevationManual": "ارتفاع كتبته أنت: {metres}",
-  "@prayerTuningElevationManual": {
-    "placeholders": {
-      "metres": {
-        "type": "String"
-      }
-    }
-  },
-  "prayerTuningElevationUseDevice": "استخدم قراءة الهاتف",
+  "prayerTuningElevationNone": "لم يعطِ الهاتف ارتفاعًا، فيبقى الحساب عند مستوى سطح البحر.",
   "prayerTuningElevationSave": "حفظ",
   "prayerTuningElevationInvalid": "اكتب رقمًا من {min} إلى {max}",
   "@prayerTuningElevationInvalid": {
@@ -2397,6 +2404,25 @@
   "iqamaSwitchHint": "يأتيك عند إقامة الصلوات الخمس.",
   "iqamaSoundSwitch": "صوت التنبيه",
   "iqamaSoundHint": "أوقفه ليأتي التنبيه صامتًا.",
+  "iqamaCountdownSwitch": "عدّ تنازلي حتى الإقامة",
+  "iqamaCountdownHint": "من وقت الأذان يظهر إشعار صامت فيه الوقت الباقي على الإقامة بالثواني، ويختفي وحده عندها.",
+  "iqamaCountdownTitle": "إقامة صلاة {prayer}",
+  "@iqamaCountdownTitle": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
+  "iqamaCountdownBody": "باقي على الإقامة · الساعة {time}",
+  "@iqamaCountdownBody": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "iqamaCountdownChannelName": "العدّ حتى الإقامة",
   "iqamaTimesTitle": "كم بعد الأذان؟",
   "iqamaTimesHint": "شغّل إقامة كل صلاة أو أوقفها بمفردها. المعتاد أطول بعد الفجر وأقصر بعد المغرب؛ اضبط كل صلاة على ما تقام به في مسجدك.",
   "iqamaAfterLine": "بعد الأذان بـ {minutes}",
@@ -2474,14 +2500,6 @@
   "@prayerTuningCalculated": {
     "placeholders": {
       "time": {
-        "type": "String"
-      }
-    }
-  },
-  "prayerTuningElevationUsed": "الارتفاع المستخدم في الحساب: {metres}",
-  "@prayerTuningElevationUsed": {
-    "placeholders": {
-      "metres": {
         "type": "String"
       }
     }

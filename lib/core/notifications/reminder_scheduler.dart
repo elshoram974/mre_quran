@@ -60,6 +60,10 @@ enum ReminderChannel {
   /// The notice at the iqama, a set time after the adhan, with its phrase.
   iqama('prayer_iqama', sound: 'iqama_phrase'),
 
+  /// The count down from the adhan to the iqama (Android). It has no sound:
+  /// the adhan is playing when it comes.
+  iqamaCountdown('prayer_iqama_countdown'),
+
   /// An alarm the person set before or after a prayer, where the phone
   /// cannot ring it as an alarm clock (iOS): a notice that cuts through
   /// Focus.

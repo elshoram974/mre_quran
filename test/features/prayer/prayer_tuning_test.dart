@@ -199,15 +199,116 @@ void main() {
       expect(odd.hijriShift, 0);
     });
 
-    test('the height is the person\'s, else the GPS\'s, else sea level', () {
+    test('the height is the person\'s, else the GPS\'s when they chose it, '
+        'else sea level', () {
       final gps = PrayerPlace(30.0444, 31.2357, altitude: 23.4);
-      expect(const PrayerSettings().elevationAt(_cairo), 0);
-      expect(const PrayerSettings().elevationAt(gps), 23);
-      expect(const PrayerSettings(elevation: 80).elevationAt(gps), 80);
+      const device = PrayerSettings(deviceElevation: true);
+      const typed = PrayerSettings(elevation: 80);
+      expect(const PrayerSettings().elevationAt(gps), 0);
+      expect(const PrayerSettings().elevationSource, ElevationSource.off);
+      expect(device.elevationAt(gps), 23);
+      expect(device.elevationAt(_cairo), 0);
+      expect(device.elevationSource, ElevationSource.device);
+      expect(typed.elevationAt(gps), 80);
+      expect(typed.elevationSource, ElevationSource.manual);
+      // A change of anything else keeps the choice; a new height replaces it.
+      expect(typed.copyWith(hijriShift: 1).elevation, 80);
+      expect(device.copyWith(hijriShift: 1).deviceElevation, isTrue);
       expect(
-        const PrayerSettings(elevation: 80).copyWith(automaticElevation: true),
-        isA<PrayerSettings>().having((s) => s.elevation, 'elevation', isNull),
+        typed.copyWith(height: (typed: null, device: true)).elevationSource,
+        ElevationSource.device,
       );
+      expect(
+        device.copyWith(height: (typed: null, device: false)).elevationSource,
+        ElevationSource.off,
+      );
+    });
+
+    test('the choice of height survives being saved, and settings saved when '
+        'the GPS was the default count none', () {
+      for (final settings in const [
+        PrayerSettings(),
+        PrayerSettings(deviceElevation: true),
+        PrayerSettings(elevation: 80),
+      ]) {
+        expect(
+          PrayerSettings.fromJson(settings.toJson()).elevationSource,
+          settings.elevationSource,
+        );
+      }
+      final old = PrayerSettings.fromJson({'on': true, 'beforeOn': true});
+      expect(old.elevationSource, ElevationSource.off);
+      expect(old.iqamaCountdown, isFalse);
+    });
+
+    test('where Isha is counted from Maghrib, the height moves it too', () {
+      final high = PrayerPlace(21.42, 39.83);
+      final date = DateTime(2026, 12, 21);
+      PrayerDay day(PrayerMethod method, int metres) => PrayerDay.compute(
+        high,
+        method,
+        date,
+        tuning: PrayerTuning(elevation: metres),
+      );
+      for (final method in [PrayerMethod.ummAlQura, PrayerMethod.qatar]) {
+        final flat = day(method, 0);
+        final raised = day(method, 600);
+        expect(raised.maghrib.isAfter(flat.maghrib), isTrue);
+        expect(
+          raised.isha.difference(raised.maghrib),
+          const Duration(minutes: 90),
+          reason: method.name,
+        );
+      }
+      // An Isha by the twilight's angle does not look at the horizon.
+      expect(
+        day(PrayerMethod.egyptian, 600).isha,
+        day(PrayerMethod.egyptian, 0).isha,
+      );
+    });
+
+    test('the count down to the iqama comes at the adhan, only where the '
+        'phone keeps one and the person asked', () {
+      const on = PrayerSettings(
+        iqamaReminder: true,
+        iqamaCountdown: true,
+        iqamaOff: {DailyPrayer.asr},
+      );
+      // A Friday, so its Dhuhr has no iqama.
+      final friday = DateTime(2026, 1, 2, 0, 30);
+      List<PrayerAlert> plan(
+        PrayerSettings settings, {
+        bool countdown = true,
+      }) => PrayerAlertPlan.compute(
+        place: _cairo,
+        settings: settings,
+        now: friday,
+        days: 1,
+        countdown: countdown,
+      );
+      final countdowns = plan(on)
+          .where((a) => a.kind == PrayerAlertKind.iqamaCountdown)
+          .toList();
+      expect(countdowns.map((a) => a.prayer), [
+        DailyPrayer.fajr,
+        DailyPrayer.maghrib,
+        DailyPrayer.isha,
+      ]);
+      final times = PrayerDay.compute(_cairo, PrayerMethod.egyptian, friday);
+      for (final alert in countdowns) {
+        expect(alert.at, times.of(alert.prayer));
+        expect(PrayerAlertPlan.owns(alert.id), isTrue);
+      }
+      for (final none in [
+        plan(on, countdown: false),
+        plan(on.copyWith(iqamaCountdown: false)),
+        plan(on.copyWith(iqamaReminder: false)),
+      ]) {
+        expect(
+          none.where((a) => a.kind == PrayerAlertKind.iqamaCountdown),
+          isEmpty,
+        );
+      }
     });
 
     test('a place keeps its height through naming, storing and moving', () {

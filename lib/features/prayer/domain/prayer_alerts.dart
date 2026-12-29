@@ -21,6 +21,7 @@ class PrayerSettings {
     this.offsets = const {},
     this.daylight = DaylightSaving.automatic,
     this.elevation,
+    this.deviceElevation = false,
     this.hijriShift = 0,
     this.beforeSound = true,
     this.iqamaReminder = false,
@@ -28,6 +29,7 @@ class PrayerSettings {
     this.iqamaSound = true,
     this.iqamaOff = const {},
     this.hadithReminder = true,
+    this.iqamaCountdown = false,
   });
 
   /// Reads settings saved by [toJson]. Anything unreadable gives the defaults.
@@ -38,6 +40,12 @@ class PrayerSettings {
     final before = json['before'];
     final offsets = json['offsets'];
     final elevation = json['elevation'];
+    final typed =
+        elevation is int &&
+            elevation >= 0 &&
+            elevation <= PrayerTuning.maxElevation
+        ? elevation
+        : null;
     final hijriShift = json['hijriShift'];
     final iqama = json['iqamaMinutes'];
     return PrayerSettings(
@@ -60,18 +68,17 @@ class PrayerSettings {
               prayer: minutes,
       },
       daylight: DaylightSaving.parse(json['daylight']),
-      elevation:
-          elevation is int &&
-              elevation >= 0 &&
-              elevation <= PrayerTuning.maxElevation
-          ? elevation
-          : null,
+      elevation: typed,
+      // Off unless the person chose the phone's reading: settings saved when
+      // that was the default carry no word of it (D-290).
+      deviceElevation: typed == null && json['deviceElevation'] == true,
       hijriShift: hijriShift is int && hijriShift.abs() <= maxHijriShift
           ? hijriShift
           : 0,
       beforeSound: json['beforeSound'] != false,
       iqamaReminder: json['iqama'] == true,
       iqamaSound: json['iqamaSound'] != false,
+      iqamaCountdown: json['iqamaCountdown'] == true,
       // On unless the person turned it off: settings saved before it existed
       // have no word on it.
       hadithReminder: json['hadith'] != false,
@@ -202,6 +209,10 @@ class PrayerSettings {
   /// (`docs/PRAYER_HADITH_SOURCES.md`).
   final bool hadithReminder;
 
+  /// Whether a notice counts down from the adhan to the iqama, to the second
+  /// (Android). It is part of the iqama's notice, so it needs [iqamaReminder].
+  final bool iqamaCountdown;
+
   /// Whether [prayer]'s iqama has its notice and its count in the app.
   bool iqamaFor(DailyPrayer prayer) =>
       iqamaReminder && !iqamaOff.contains(prayer);
@@ -222,21 +233,30 @@ class PrayerSettings {
   /// What the person says about summer time.
   final DaylightSaving daylight;
 
-  /// Metres above sea level the person typed, or null to use what the phone's
-  /// GPS read for the place.
+  /// Metres above sea level the person typed, or null.
   final int? elevation;
+
+  /// Whether the height the phone's GPS read for the place is used when none
+  /// is typed. Off until the person chooses it: the GPS's height above the sea
+  /// is not their height above the horizon they see (D-290).
+  final bool deviceElevation;
 
   /// Days the person moved the Hijri date, because the calendar's tables can
   /// differ from the moon sighting where they are: -2 to 2.
   final int hijriShift;
 
-  /// The height used at [place]: the person's own, else the GPS's, else sea
-  /// level.
+  /// Where the height comes from.
+  ElevationSource get elevationSource => elevation != null
+      ? ElevationSource.manual
+      : deviceElevation
+      ? ElevationSource.device
+      : ElevationSource.off;
+
+  /// The height used at [place]: the person's own, else the GPS's when they
+  /// chose it, else sea level.
   int elevationAt(PrayerPlace place) =>
-      (elevation ?? place.altitude?.round() ?? 0).clamp(
-        0,
-        PrayerTuning.maxElevation,
-      );
+      (elevation ?? (deviceElevation ? place.altitude?.round() : null) ?? 0)
+          .clamp(0, PrayerTuning.maxElevation);
 
   /// How the times at [place] are moved from the calculation.
   PrayerTuning tuningAt(PrayerPlace place) => PrayerTuning(
@@ -249,7 +269,8 @@ class PrayerSettings {
   bool get needsSchedule =>
       adhkarReminder || iqamaReminder || alerts.isNotEmpty;
 
-  /// A copy with the given changes. [automaticMethod] clears [method].
+  /// A copy with the given changes. [automaticMethod] clears [method];
+  /// [height] replaces both [elevation] and [deviceElevation].
   PrayerSettings copyWith({
     bool? adhkarReminder,
     PrayerMethod? method,
@@ -263,8 +284,7 @@ class PrayerSettings {
     bool? automaticLocation,
     Map<DailyPrayer, int>? offsets,
     DaylightSaving? daylight,
-    int? elevation,
-    bool automaticElevation = false,
+    ({int? typed, bool device})? height,
     int? hijriShift,
     bool? beforeSound,
     bool? iqamaReminder,
@@ -272,6 +292,7 @@ class PrayerSettings {
     bool? iqamaSound,
     Set<DailyPrayer>? iqamaOff,
     bool? hadithReminder,
+    bool? iqamaCountdown,
   }) => PrayerSettings(
     adhkarReminder: adhkarReminder ?? this.adhkarReminder,
     method: automaticMethod ? null : (method ?? this.method),
@@ -283,7 +304,10 @@ class PrayerSettings {
     automaticLocation: automaticLocation ?? this.automaticLocation,
     offsets: offsets ?? this.offsets,
     daylight: daylight ?? this.daylight,
-    elevation: automaticElevation ? null : (elevation ?? this.elevation),
+    elevation: height == null ? elevation : height.typed,
+    deviceElevation: height == null
+        ? deviceElevation
+        : height.typed == null && height.device,
     hijriShift: hijriShift ?? this.hijriShift,
     beforeSound: beforeSound ?? this.beforeSound,
     iqamaReminder: iqamaReminder ?? this.iqamaReminder,
@@ -291,6 +315,7 @@ class PrayerSettings {
     iqamaSound: iqamaSound ?? this.iqamaSound,
     iqamaOff: iqamaOff ?? this.iqamaOff,
     hadithReminder: hadithReminder ?? this.hadithReminder,
+    iqamaCountdown: iqamaCountdown ?? this.iqamaCountdown,
   );
 
   /// Compact form for storage.
@@ -310,10 +335,12 @@ class PrayerSettings {
     },
     'daylight': daylight.name,
     'elevation': ?elevation,
+    if (deviceElevation) 'deviceElevation': true,
     'hijriShift': hijriShift,
     'beforeSound': beforeSound,
     'iqama': iqamaReminder,
     'iqamaSound': iqamaSound,
+    'iqamaCountdown': iqamaCountdown,
     'hadith': hadithReminder,
     'iqamaOff': [for (final prayer in iqamaOff) prayer.name],
     'iqamaMinutes': {
@@ -321,6 +348,18 @@ class PrayerSettings {
         key.name: value,
     },
   };
+}
+
+/// Where the height the times are worked out at comes from.
+enum ElevationSource {
+  /// No height: the times are those of sea level.
+  off,
+
+  /// The phone's GPS reading for the place.
+  device,
+
+  /// A height the person typed.
+  manual,
 }
 
 /// Why a notification is scheduled.
@@ -336,6 +375,9 @@ enum PrayerAlertKind {
 
   /// When the iqama comes, a set time after the adhan.
   iqama,
+
+  /// At the adhan, a count down to the iqama.
+  iqamaCountdown,
 
   /// At sunrise, when Fajr's time ends: birdsong. Its prayer is Fajr.
   sunrise,
@@ -402,6 +444,10 @@ abstract final class PrayerAlertPlan {
   /// holds under them.
   static const int retiredHadithId = 7007000;
 
+  /// First id of the count downs to the iqama, after the occasions' reminders
+  /// (`OccasionPlan.firstId`).
+  static const int firstIqamaCountdownId = 7009000;
+
   /// The id of the notice that says the plan ends and the app is to be
   /// opened, where the phone keeps few notifications (see [within]).
   static const int renewId = firstAtTimeId + 999;
@@ -422,6 +468,7 @@ abstract final class PrayerAlertPlan {
       (id >= firstAtTimeId && id < firstAtTimeId + _ids) ||
       (id >= firstBeforeId && id < firstBeforeId + _ids) ||
       (id >= firstIqamaId && id < firstIqamaId + _ids) ||
+      (id >= firstIqamaCountdownId && id < firstIqamaCountdownId + _ids) ||
       (id >= firstSunriseId && id <= firstSunriseId + maxDays) ||
       (id >= retiredHadithId && id < retiredHadithId + _ids) ||
       id == renewId;
@@ -496,13 +543,16 @@ abstract final class PrayerAlertPlan {
   }
 
   /// The notifications after [now] at [place], by time, for [days] days.
-  /// With [sunrise], a notice at each sunrise too, while Fajr's alert is on.
+  /// With [sunrise], a notice at each sunrise too, while Fajr's alert is on;
+  /// with [countdown], the count down to each iqama, for the phones that keep
+  /// one.
   static List<PrayerAlert> compute({
     required PrayerPlace place,
     required PrayerSettings settings,
     required DateTime now,
     int days = 7,
     bool sunrise = false,
+    bool countdown = false,
   }) {
     assert(days >= 1 && days <= maxDays);
     final method = settings.method ?? PrayerMethod.forPlace(place);
@@ -575,6 +625,21 @@ abstract final class PrayerAlertPlan {
               key: key(PrayerAlertKind.iqama),
               day: date,
               at: iqama,
+            ),
+          );
+        }
+        if (countdown &&
+            settings.iqamaCountdown &&
+            settings.iqamaOn(prayer, date) &&
+            start.isAfter(now)) {
+          alerts.add(
+            PrayerAlert(
+              id: firstIqamaCountdownId + slot,
+              kind: PrayerAlertKind.iqamaCountdown,
+              prayer: prayer,
+              key: key(PrayerAlertKind.iqamaCountdown),
+              day: date,
+              at: start,
             ),
           );
         }
