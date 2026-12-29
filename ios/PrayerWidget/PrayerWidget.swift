@@ -670,15 +670,17 @@ struct PrayerCountdownActivity: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: PrayerCountdownAttributes.self) { context in
       let item = context.attributes
+      // By the clock too: one asked for after the turn may not be stale yet.
+      let turned = context.isStale || Date.now >= item.turn
       HStack(spacing: 12) {
         Image(systemName: "timer").font(.title2).foregroundStyle(cardGold)
         VStack(alignment: .leading, spacing: 2) {
-          CountdownTitle(item: item, stale: context.isStale).font(.headline)
-          CountdownLine(item: item, stale: context.isStale)
+          CountdownTitle(item: item, stale: turned).font(.headline)
+          CountdownLine(item: item, stale: turned)
             .font(.caption).foregroundStyle(cardCream.opacity(0.75))
         }
         Spacer(minLength: 0)
-        CountdownTime(item: item, stale: context.isStale)
+        CountdownTime(item: item, stale: turned)
           .font(.title.weight(.semibold)).foregroundStyle(cardGold).frame(maxWidth: 110)
       }
       .padding()
@@ -689,27 +691,28 @@ struct PrayerCountdownActivity: Widget {
       .activitySystemActionForegroundColor(cardCream)
     } dynamicIsland: { context in
       let item = context.attributes
+      let turned = context.isStale || Date.now >= item.turn
       let direction: LayoutDirection = item.rtl ? .rightToLeft : .leftToRight
       return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
           Image(systemName: "timer").foregroundStyle(cardGold)
         }
         DynamicIslandExpandedRegion(.center) {
-          CountdownTitle(item: item, stale: context.isStale)
+          CountdownTitle(item: item, stale: turned)
             .environment(\.layoutDirection, direction)
         }
         DynamicIslandExpandedRegion(.trailing) {
-          CountdownTime(item: item, stale: context.isStale)
+          CountdownTime(item: item, stale: turned)
             .foregroundStyle(cardGold).frame(maxWidth: 72)
         }
         DynamicIslandExpandedRegion(.bottom) {
-          CountdownLine(item: item, stale: context.isStale)
+          CountdownLine(item: item, stale: turned)
             .font(.caption).environment(\.layoutDirection, direction)
         }
       } compactLeading: {
         Image(systemName: "timer").foregroundStyle(cardGold)
       } compactTrailing: {
-        CountdownTime(item: item, stale: context.isStale)
+        CountdownTime(item: item, stale: turned)
           .foregroundStyle(cardGold).frame(maxWidth: 52)
       } minimal: {
         Image(systemName: "timer").foregroundStyle(cardGold)

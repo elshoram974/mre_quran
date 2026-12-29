@@ -4124,11 +4124,11 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get prayerSoonCountdownHintIos =>
-      'عدّاد للأذان على شاشة القفل والجزيرة العلوية، إن فتحت التطبيق خلال اليومين السابقين.';
+      'عدّاد للأذان على شاشة القفل والجزيرة العلوية. افتح التطبيق كل يوم ليظل يظهر.';
 
   @override
   String get iqamaCountdownHintIos =>
-      'من الأذان: الباقي على الإقامة على شاشة القفل والجزيرة العلوية، إن فتحت التطبيق خلال اليومين السابقين.';
+      'من الأذان: الباقي على الإقامة على شاشة القفل والجزيرة العلوية. افتح التطبيق كل يوم ليظل يظهر.';
 
   @override
   String get prayerActivityOff =>

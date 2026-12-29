@@ -1105,8 +1105,8 @@ enum PrayerCountdownActivities {
     }
   }
 
-  /// Ends what is over or no longer wanted and, with the app on screen, asks
-  /// for what is missing. One at a time, in the order asked.
+  /// Ends what is over and, with the app on screen, ends what is no longer
+  /// wanted and asks for what is missing. One at a time, in the order asked.
   private static func sync() {
     guard isSupported, #available(iOS 26.0, *) else { return }
     let before = turn
@@ -1154,22 +1154,26 @@ enum PrayerCountdownActivities {
     let signatures = Set(list.map(signature))
     var asked = Set(UserDefaults.standard.stringArray(forKey: askedKey) ?? [])
     var shown = Set<String>()
+    // Nothing can be asked for in the background, so nothing is replaced there.
+    let inBackground = UIApplication.shared.applicationState == .background
     for activity in Activity<PrayerCountdownAttributes>.activities {
       if activity.activityState == .ended || activity.activityState == .dismissed { continue }
       let mark = signature(activity.attributes)
       if signatures.contains(mark) && !shown.contains(mark) {
         shown.insert(mark)
         asked.insert(mark)
-      } else {
+      } else if !inBackground || activity.attributes.end <= now {
         await activity.end(nil, dismissalPolicy: .immediate)
         asked.remove(mark)
       }
     }
     // Only the list's are remembered, so this never grows.
     asked.formIntersection(signatures)
+    // Off in the settings: all are asked for again once turned back on.
+    let enabled = ActivityAuthorizationInfo().areActivitiesEnabled
+    if !enabled { asked.removeAll() }
     defer { UserDefaults.standard.set(Array(asked), forKey: askedKey) }
-    guard UIApplication.shared.applicationState != .background,
-      ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+    guard !inBackground, enabled else { return }
     installSilence()
     for item in list.prefix(limit) where !asked.contains(signature(item)) {
       do {

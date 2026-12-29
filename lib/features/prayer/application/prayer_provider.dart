@@ -85,13 +85,18 @@ class _NoopPrayerActivityPlatform implements PrayerActivityPlatform {
   }) async {}
 }
 
-/// What this iPhone can do with a count down; unsupported anywhere else.
+/// What this iPhone can do with a count down; unsupported anywhere else. Asked
+/// again when the app comes back, for Live Activities may have been turned on
+/// in the phone's settings meanwhile.
 final prayerActivitySupportProvider =
-    FutureProvider.autoDispose<PrayerActivitySupport>(
-      (ref) async => defaultTargetPlatform == TargetPlatform.iOS
-          ? ref.watch(prayerActivityPlatformProvider).support()
-          : PrayerActivitySupport.unsupported,
-    );
+    FutureProvider.autoDispose<PrayerActivitySupport>((ref) async {
+      if (defaultTargetPlatform != TargetPlatform.iOS) {
+        return PrayerActivitySupport.unsupported;
+      }
+      final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
+      ref.onDispose(lifecycle.dispose);
+      return ref.watch(prayerActivityPlatformProvider).support();
+    });
 
 /// Whether a count down to the adhan or the iqama can be shown: Android draws
 /// it in the notification, an iPhone from iOS 26 as a Live Activity. Tests

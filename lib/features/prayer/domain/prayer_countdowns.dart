@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:meta/meta.dart';
 
 import 'prayer_alerts.dart';
 import 'prayer_times.dart';

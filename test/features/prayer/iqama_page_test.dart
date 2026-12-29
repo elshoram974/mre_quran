@@ -271,6 +271,56 @@ void main() {
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
   }
 
+  testWidgets('turning Live Activities on in the settings is seen on coming '
+      'back', (tester) async {
+    final activities = FakePrayerActivityPlatform()
+      ..answer = PrayerActivitySupport.disabled;
+    await pumpPrayerPage(
+      tester,
+      home: const IqamaPage(),
+      settings: const PrayerSettings(iqamaReminder: true),
+      overrides: [prayerActivityPlatformProvider.overrideWithValue(activities)],
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('متوقفة لهذا التطبيق'), findsOneWidget);
+    activities.answer = PrayerActivitySupport.enabled;
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('متوقفة لهذا التطبيق'), findsNothing);
+    expect(find.textContaining('على شاشة القفل'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  for (final support in [
+    PrayerActivitySupport.enabled,
+    PrayerActivitySupport.disabled,
+  ]) {
+    testWidgets('the iPhone hints fit in English at twice the text size: '
+        '${support.name}', (tester) async {
+      final activities = FakePrayerActivityPlatform()..answer = support;
+      await pumpPrayerPage(
+        tester,
+        home: const IqamaPage(),
+        settings: const PrayerSettings(iqamaReminder: true),
+        locale: 'en',
+        textScale: 2,
+        overrides: [
+          prayerActivityPlatformProvider.overrideWithValue(activities),
+        ],
+      );
+      await tester.pumpAndSettle();
+      final words = find.textContaining(
+        support == PrayerActivitySupport.enabled
+            ? 'Dynamic Island'
+            : 'Live Activities are off',
+      );
+      await revealOnPage(tester, words);
+      expect(words, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }
+
   testWidgets('an iPhone before iOS 26 has no switch for it', (tester) async {
     final activities = FakePrayerActivityPlatform()
       ..answer = PrayerActivitySupport.unsupported;

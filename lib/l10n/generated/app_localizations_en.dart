@@ -4137,11 +4137,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get prayerSoonCountdownHintIos =>
-      'Counts down to the adhan on the lock screen and Dynamic Island, if the app was opened in the last two days.';
+      'Counts down to the adhan on the lock screen and Dynamic Island. Open the app daily so it keeps coming.';
 
   @override
   String get iqamaCountdownHintIos =>
-      'From the adhan, the time to the iqama on the lock screen and Dynamic Island, if the app was opened in the last two days.';
+      'From the adhan, the time to the iqama on the lock screen and Dynamic Island. Open the app daily so it keeps coming.';
 
   @override
   String get prayerActivityOff =>

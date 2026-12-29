@@ -6888,13 +6888,13 @@ abstract class AppLocalizations {
   /// No description provided for @prayerSoonCountdownHintIos.
   ///
   /// In en, this message translates to:
-  /// **'Counts down to the adhan on the lock screen and Dynamic Island, if the app was opened in the last two days.'**
+  /// **'Counts down to the adhan on the lock screen and Dynamic Island. Open the app daily so it keeps coming.'**
   String get prayerSoonCountdownHintIos;
 
   /// No description provided for @iqamaCountdownHintIos.
   ///
   /// In en, this message translates to:
-  /// **'From the adhan, the time to the iqama on the lock screen and Dynamic Island, if the app was opened in the last two days.'**
+  /// **'From the adhan, the time to the iqama on the lock screen and Dynamic Island. Open the app daily so it keeps coming.'**
   String get iqamaCountdownHintIos;
 
   /// No description provided for @prayerActivityOff.
