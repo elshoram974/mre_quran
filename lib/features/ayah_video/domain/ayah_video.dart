@@ -19,6 +19,22 @@ sealed class VideoScene {
       id,
       view: VideoView.fromJson(json['view']),
     ),
+    {
+      'mushaf': {
+        'paper': final int paper,
+        'ink': final int ink,
+        'accent': final int accent,
+        'highlight': final int highlight,
+        'frame': final String frame,
+      },
+    } =>
+      MushafScene(
+        paper: paper,
+        ink: ink,
+        accent: accent,
+        highlight: highlight,
+        frame: frame,
+      ),
     {'own': final List<Object?> clips} => _own([
       for (final clip in clips) ?OwnClip.fromJson(clip),
     ]),
@@ -75,6 +91,59 @@ class OfferedScene extends VideoScene {
 
   @override
   int get hashCode => Object.hash(id, view);
+}
+
+/// The pages of the Mushaf themselves, as the reader shows them, the ayah
+/// being recited highlighted. Its colours are those the app had when it was
+/// chosen, kept so the same video is made again.
+@immutable
+class MushafScene extends VideoScene {
+  /// Creates the scene in these colours, ARGB numbers.
+  const MushafScene({
+    required this.paper,
+    required this.ink,
+    required this.accent,
+    required this.highlight,
+    required this.frame,
+  });
+
+  /// The page, its script, its ayah marks, and the wash over the ayah heard.
+  final int paper, ink, accent, highlight;
+
+  /// The name of the surah frame chosen in the reader.
+  final String frame;
+
+  @override
+  VideoView viewOf(int clip) => const VideoView();
+
+  @override
+  MushafScene viewed(int clip, VideoView view) => this;
+
+  @override
+  MushafScene get unmoved => this;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'mushaf': {
+      'paper': paper,
+      'ink': ink,
+      'accent': accent,
+      'highlight': highlight,
+      'frame': frame,
+    },
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is MushafScene &&
+      other.paper == paper &&
+      other.ink == ink &&
+      other.accent == accent &&
+      other.highlight == highlight &&
+      other.frame == frame;
+
+  @override
+  int get hashCode => Object.hash(paper, ink, accent, highlight, frame);
 }
 
 /// Pictures and films of the person's own, one after the other, and round
@@ -312,6 +381,20 @@ class AyahVideoDesign {
 
   /// The filter over the colours of what is behind.
   final VideoFilter filter;
+
+  /// [framing] as the video is drawn.
+  VideoFraming get seenFraming => scene is MushafScene
+      // A page of the Mushaf is neither framed nor tinted.
+      ? (
+          shape: shape,
+          border: VideoBorder.none,
+          inner: framing.inner,
+          corner: 0,
+          colour: framing.colour,
+          filter: VideoFilter.none,
+          adjust: noAdjust,
+        )
+      : framing;
 
   /// How what is behind the ayahs stands in the video.
   VideoFraming get framing => (

@@ -10,13 +10,13 @@ import '../../../core/assets/app_assets.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/theme/quran_colors.dart';
 import '../../../core/widgets/app_progress_ring.dart';
 import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_segmented_control.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/app_sheet_title.dart';
 import '../../../core/widgets/app_tile_card.dart';
-import '../../mushaf/domain/mushaf_edition.dart';
 import '../../quran_text/application/ayah_texts_provider.dart';
 import '../../quran_text/domain/ayah_texts.dart';
 import '../../quran_text/domain/ayah_range.dart';
@@ -24,6 +24,8 @@ import '../../quran_index/domain/quran_metadata.dart';
 import '../../recitation/data/reciters_catalogue.dart';
 import '../../recitation/presentation/recitation_storage_format.dart';
 import '../../settings/application/digits_provider.dart';
+import '../../settings/application/settings_provider.dart';
+import '../../settings/domain/app_settings.dart';
 import '../application/ayah_video_providers.dart';
 import '../application/video_editor.dart';
 import '../application/video_favourites.dart';
@@ -92,26 +94,54 @@ class _VideoBackgroundTabState extends ConsumerState<VideoBackgroundTab> {
           ];
     final chosen = switch (design.scene) {
       OfferedScene(:final id) => id,
-      OwnScene() => null,
+      OwnScene() || MushafScene() => null,
     };
+    final mushaf = design.scene is MushafScene;
     final text = ref.watch(editionTextsProvider(MushafEditions.hafs)).value;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppSegmentedControl<_Part>(
-          segments: {
-            _Part.choose: l10n.videoBackgroundChoose,
-            _Part.adjust: l10n.videoBackgroundAdjust,
-          },
-          value: _part,
-          onChanged: (part) => setState(() => _part = part),
-        ),
-        const SizedBox(height: AppTokens.spaceMedium),
-        if (_part == _Part.adjust)
+        // A page of the Mushaf is read as it is: nothing of it to adjust.
+        if (!mushaf) ...[
+          AppSegmentedControl<_Part>(
+            segments: {
+              _Part.choose: l10n.videoBackgroundChoose,
+              _Part.adjust: l10n.videoBackgroundAdjust,
+            },
+            value: _part,
+            onChanged: (part) => setState(() => _part = part),
+          ),
+          const SizedBox(height: AppTokens.spaceMedium),
+        ],
+        if (_part == _Part.adjust && !mushaf)
           VideoBackgroundAdjust(start: start, design: design)
         else
           ..._choosing(context, editor, matches, shown, all, chosen, text),
       ],
+    );
+  }
+
+  /// Puts the ayahs on their printed page, in the app's colours as they are
+  /// now.
+  void _chooseMushaf(
+    BuildContext context,
+    VideoEditor editor,
+    List<VideoBackground> all,
+  ) {
+    final colors = QuranColors.of(context);
+    final frame = ref.read(settingsProvider).value?.surahFrame;
+    editor.change(
+      (d) => overScene(
+        d,
+        MushafScene(
+          paper: colors.paper.toARGB32(),
+          ink: colors.ink.toARGB32(),
+          accent: colors.ayahNumber.toARGB32(),
+          highlight: colors.highlight.toARGB32(),
+          frame: (frame ?? SurahFrameStyle.cartouche).name,
+        ),
+        all,
+      ),
     );
   }
 
@@ -153,20 +183,33 @@ class _VideoBackgroundTabState extends ConsumerState<VideoBackgroundTab> {
         height: _tileWidth * _tileShape,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
-          itemCount: shown.length,
+          // The Mushaf's own page stands first, before the backgrounds.
+          itemCount: shown.length + 1,
           separatorBuilder: (_, _) =>
               const SizedBox(width: AppTokens.spaceSmall),
           itemBuilder: (context, i) => SizedBox(
             width: _tileWidth,
-            child: VideoBackgroundTile(
-              background: shown[i],
-              number: _numberOf(all, shown[i]),
-              chosen: shown[i].id == chosen,
-              onTap: () => choose(shown[i].id),
-            ),
+            child: i == 0
+                ? _MushafTile(
+                    chosen: design.scene is MushafScene,
+                    onTap: () => _chooseMushaf(context, editor, all),
+                  )
+                : VideoBackgroundTile(
+                    background: shown[i - 1],
+                    number: _numberOf(all, shown[i - 1]),
+                    chosen: shown[i - 1].id == chosen,
+                    onTap: () => choose(shown[i - 1].id),
+                  ),
           ),
         ),
       ),
+      if (design.scene is MushafScene) ...[
+        const SizedBox(height: AppTokens.spaceSmall),
+        Text(
+          l10n.videoMushafHint,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
       const SizedBox(height: AppTokens.spaceMedium),
       if (design.scene case OwnScene(:final clips))
         VideoOwnClips(start: start, clips: clips)
@@ -207,6 +250,71 @@ class _VideoBackgroundTabState extends ConsumerState<VideoBackgroundTab> {
         ],
       ],
     ];
+  }
+}
+
+/// The Mushaf itself in place of a background: its page as the reader shows
+/// it.
+class _MushafTile extends StatelessWidget {
+  const _MushafTile({required this.chosen, required this.onTap});
+
+  final bool chosen;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = QuranColors.of(context);
+    return Semantics(
+      button: true,
+      selected: chosen,
+      label: l10n.videoMushaf,
+      hint: l10n.videoMushafHint,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Material(
+        key: const ValueKey('videoMushaf'),
+        color: colors.paper,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusField),
+          side: chosen
+              ? BorderSide(
+                  color: scheme.primary,
+                  width: AppTokens.barProgressHeight,
+                )
+              : BorderSide(color: scheme.outlineVariant),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.all(AppTokens.tagGap),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: AppTokens.spaceSmall,
+              children: [
+                Icon(
+                  chosen ? Icons.check_circle_rounded : Icons.menu_book_rounded,
+                  size: AppTokens.iconMedium,
+                  color: colors.ayahNumber,
+                ),
+                Text(
+                  l10n.videoMushaf,
+                  textAlign: TextAlign.center,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: colors.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

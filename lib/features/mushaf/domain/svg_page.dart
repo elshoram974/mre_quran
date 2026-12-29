@@ -330,6 +330,64 @@ class SvgPage {
   bool get canSpread => inkLines != null;
 }
 
+/// The frame a surah's name is given on a page.
+typedef SurahTitleFrame = ({
+  /// Where it stands, in page units, its lines spread as asked.
+  PageBox box,
+
+  /// How wide the printed name in it is, about the page's middle.
+  double nameWidth,
+});
+
+/// A frame's margin above and below the name, and its least and most height
+/// before spreading, in printed lines; its margin at each side, as a share of
+/// the page's width; and how much of the gap spreading opens it takes.
+const double _titleMargin = 0.2,
+    _titleLeast = 1,
+    _titleMost = 1.18,
+    _titleSide = 0.015,
+    _titleGrowth = 0.8;
+
+/// The frame of [title] on the page of [layout], drawn [stretch] times as
+/// tall: as tall as the name with a margin, across the page, and moved with
+/// the name's line as far as spreading moves it.
+SurahTitleFrame surahTitleFrame(
+  SvgSurahTitle title,
+  SvgPageLayout layout, {
+  double stretch = 1,
+}) {
+  final content = layout.content;
+  final width = pageBoxWidth(content);
+  final pitch = pageBoxHeight(layout.viewBox) / SvgPageLayout.printedLines;
+  final box = title.box;
+  // Spreading opens a gap of (stretch - 1) lines above and below the name's
+  // line; the frame takes most of it, so it stands as a band of its own
+  // rather than a thin rule around the letters.
+  final height =
+      (box.bottom - box.top + pitch * _titleMargin * 2).clamp(
+        pitch * _titleLeast,
+        pitch * _titleMost,
+      ) +
+      pitch * (stretch - 1) * _titleGrowth;
+  // Spreading moves each line as a whole, by as much as stretching the page
+  // would move its middle.
+  final moved = (title.line - content.top) * (stretch - 1);
+  final middle = (box.top + box.bottom) / 2 + moved;
+  final side = width * _titleSide;
+  final centre = content.left + width / 2;
+  return (
+    box: (
+      left: content.left + side,
+      top: middle - height / 2,
+      right: content.right - side,
+      bottom: middle + height / 2,
+    ),
+    // The plaque is centred; the name may sit a little off the page's middle,
+    // so the plaque reaches to its farther side on both.
+    nameWidth: 2 * math.max(centre - box.left, box.right - centre),
+  );
+}
+
 /// A printed page compiled for drawing at one spread of its lines.
 ///
 /// The two layers are vector-graphics binaries, made off the main isolate

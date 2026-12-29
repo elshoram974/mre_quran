@@ -255,7 +255,7 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
 
   List<OwnClip> get _clips => switch (widget.design.scene) {
     OwnScene(:final clips) => clips,
-    OfferedScene() => const [],
+    OfferedScene() || MushafScene() => const [],
   };
 
   void _setClips(List<OwnClip> clips) =>
@@ -532,13 +532,7 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
           ),
         ),
         if (clips.isEmpty)
-          AppNotice(
-            l10n.timelineOwnHint,
-            action: TextButton(
-              onPressed: () => addOwnClips(context, ref, widget.start),
-              child: Text(l10n.timelineAddMedia),
-            ),
-          )
+          AppNotice(l10n.timelineOwnHint)
         else
           Text(
             widget.design.texts.isEmpty

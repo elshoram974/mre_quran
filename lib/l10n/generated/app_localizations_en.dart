@@ -6516,6 +6516,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timelineStickerShort => 'Sticker';
 
   @override
+  String get videoMushaf => 'Mushaf page';
+
+  @override
+  String get videoMushafHint =>
+      'No background: the Mushaf as you read it, the recited ayah highlighted';
+
+  @override
+  String get videoMushafFailed =>
+      'The Mushaf pages could not be loaded. Check the connection and try again.';
+
+  @override
   String get videoToolsTitle => 'Ayah video';
 
   @override

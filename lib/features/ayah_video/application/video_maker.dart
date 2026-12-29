@@ -123,7 +123,7 @@ class VideoMaker extends Notifier<double?> {
       await folder.create(recursive: true);
       final clips = switch (design.scene) {
         OwnScene(:final clips) => clips,
-        OfferedScene() => const <OwnClip>[],
+        OfferedScene() || MushafScene() => const <OwnClip>[],
       };
       final made = <String>[];
       for (final (i, part) in parts.indexed) {
@@ -186,7 +186,7 @@ class VideoMaker extends Notifier<double?> {
       if (_stopped || !ref.mounted) return null;
       final job = (
         scenes: scenes,
-        framing: design.framing,
+        framing: design.seenFraming,
         borderColour: pictures.borderColour,
         still: still.path,
         lines: lines,

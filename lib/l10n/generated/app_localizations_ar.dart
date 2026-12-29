@@ -6499,6 +6499,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get timelineStickerShort => 'ملصق';
 
   @override
+  String get videoMushaf => 'صفحة المصحف';
+
+  @override
+  String get videoMushafHint =>
+      'من غير خلفية: المصحف كما تقرأه، والآية المتلوّة محدَّدة';
+
+  @override
+  String get videoMushafFailed =>
+      'تعذّر تحميل صفحات المصحف. تحقّق من الاتصال ثم أعد المحاولة.';
+
+  @override
   String get videoToolsTitle => 'فيديو الآيات';
 
   @override

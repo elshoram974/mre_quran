@@ -31,6 +31,7 @@ import '../data/svg_page_store.dart';
 import '../domain/svg_page.dart';
 import 'mushaf_page_frame.dart';
 import 'mushaf_page_furniture.dart';
+import 'mushaf_paint.dart';
 import 'surah_banner.dart';
 import 'touch_flash.dart';
 
@@ -671,24 +672,6 @@ class _LateState extends State<_Late> {
 }
 
 /// One compiled layer of a page, handed to the renderer as it is.
-class _CompiledLayer extends BytesLoader {
-  const _CompiledLayer(this.bytes);
-
-  final Uint8List bytes;
-
-  @override
-  Future<ByteData> loadBytes(BuildContext? context) =>
-      SynchronousFuture(ByteData.sublistView(bytes));
-
-  // A layer is its own bytes: the same page gives the same picture.
-  @override
-  bool operator ==(Object other) =>
-      other is _CompiledLayer && identical(other.bytes, bytes);
-
-  @override
-  int get hashCode => identityHashCode(bytes);
-}
-
 /// The artwork of a page, fitted to the space, with highlights under the
 /// ink and gestures mapped back to the page's ayah regions.
 class _SvgArtwork extends StatelessWidget {
@@ -907,31 +890,15 @@ class _SvgArtwork extends StatelessWidget {
   }) {
     final colors = QuranColors.of(context);
     final content = page.layout.content;
-    final width = pageBoxWidth(content);
-    final pitch =
-        pageBoxHeight(page.layout.viewBox) / SvgPageLayout.printedLines;
-    final box = title.box;
-    final ink = box.bottom - box.top;
-    // Spreading opens a gap of (stretch - 1) lines above and below the
-    // name's line; the frame takes most of it, so it stands as a band of
-    // its own rather than a thin rule around the letters.
-    final height =
-        (ink + pitch * _titleMargin * 2).clamp(
-          pitch * _titleLeast,
-          pitch * _titleMost,
-        ) +
-        pitch * (stretch - 1) * _titleGrowth;
-    // Spreading moves each line as a whole, by as much as stretching the
-    // page would move its middle.
-    final moved = (title.line - content.top) * (stretch - 1);
-    final middle = (box.top + box.bottom) / 2 - content.top + moved;
+    final frameAt = surahTitleFrame(title, page.layout, stretch: stretch);
+    final (top, height) = (frameAt.box.top, pageBoxHeight(frameAt.box));
     // The same margin on both sides, so the frame sits alike whichever way
     // the app reads.
-    final side = width * _titleSide;
+    final side = frameAt.box.left - content.left;
     return PositionedDirectional(
       start: side * scale,
       end: side * scale,
-      top: (middle - height / 2) * scale,
+      top: (top - content.top) * scale,
       height: height * scale,
       child: SurahBanner(
         surah: metadata.surah(title.surah),
@@ -939,31 +906,13 @@ class _SvgArtwork extends StatelessWidget {
         showTitle: false,
         // The plaque is centred; the name may sit a little off the page's
         // middle, so the plaque reaches to its farther side on both.
-        nameWidth:
-            2 *
-            math.max(
-              (content.left + width / 2) - box.left,
-              box.right - (content.left + width / 2),
-            ) *
-            scale,
+        nameWidth: frameAt.nameWidth * scale,
         paper: colors.paper,
         band: colors.ayahNumber.withValues(alpha: 0.12),
         stroke: colors.ayahNumber.withValues(alpha: 0.85),
       ),
     );
   }
-
-  /// A surah frame's margin above and below the name, and its least and
-  /// most height before spreading, in printed lines; and its margin at each
-  /// side, as a share of the page's width.
-  static const double _titleMargin = 0.2;
-  static const double _titleLeast = 1;
-  static const double _titleMost = 1.18;
-
-  /// How much of the gap spreading opens around the name's line the frame
-  /// takes.
-  static const double _titleGrowth = 0.8;
-  static const double _titleSide = 0.015;
 
   /// The page at [scale] screen pixels per page unit, its lines spread for
   /// a page [stretch] times as tall.
@@ -995,7 +944,7 @@ class _SvgArtwork extends StatelessWidget {
     // fills the sheet.
     Widget layer(Uint8List compiled, Color color) => Positioned.fill(
       child: SvgPicture(
-        _CompiledLayer(compiled),
+        CompiledLayer(compiled),
         fit: BoxFit.fill,
         colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
         // A page is some 1,400 outlines. Drawn as a picture, they are
@@ -1195,16 +1144,12 @@ class _RegionPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     for (final wash in washes) {
-      final path = Path();
-      for (final ring in wash.region.rings) {
-        path.addPolygon([
-          for (final point in ring)
-            Offset(
-              (point.x - origin.x) * scale,
-              (point.y - origin.y) * scale * stretch,
-            ),
-        ], true);
-      }
+      final path = regionPath(
+        wash.region,
+        scale: scale,
+        origin: origin,
+        stretch: stretch,
+      );
       canvas.drawPath(path, Paint()..color = wash.color);
     }
   }

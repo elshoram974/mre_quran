@@ -10609,6 +10609,24 @@ abstract class AppLocalizations {
   /// **'Sticker'**
   String get timelineStickerShort;
 
+  /// No description provided for @videoMushaf.
+  ///
+  /// In en, this message translates to:
+  /// **'Mushaf page'**
+  String get videoMushaf;
+
+  /// No description provided for @videoMushafHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No background: the Mushaf as you read it, the recited ayah highlighted'**
+  String get videoMushafHint;
+
+  /// No description provided for @videoMushafFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The Mushaf pages could not be loaded. Check the connection and try again.'**
+  String get videoMushafFailed;
+
   /// No description provided for @videoToolsTitle.
   ///
   /// In en, this message translates to:

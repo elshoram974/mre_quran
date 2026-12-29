@@ -34,8 +34,10 @@ import '../domain/video_schedule.dart';
 import '../domain/video_shape.dart';
 import '../domain/made_video.dart';
 import '../domain/ayah_video.dart';
+import '../domain/mushaf_video.dart';
 import '../domain/video_sound.dart';
 import '../domain/video_timeline.dart';
+import 'video_mushaf.dart';
 import 'video_parts_sheet.dart';
 import 'video_pictures.dart';
 import 'video_art.dart';
@@ -46,6 +48,8 @@ import 'video_preview.dart';
 import 'video_sound_tab.dart';
 import 'video_style_tab.dart';
 import 'video_timeline_tab.dart';
+import '../../quran_text/domain/ayah_range.dart';
+import '../domain/video_view.dart';
 import 'video_viewer_page.dart';
 import 'video_words.dart';
 import 'video_writing_tab.dart';
@@ -92,6 +96,7 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
     AyahVideoDesign design,
     VideoTimeline timeline,
     AyahTexts texts,
+    MushafPages? pages,
   ) {
     final l10n = context.l10n;
     final caption = (
@@ -110,9 +115,11 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
       design.ink,
       design.textScale,
       design.shade,
-      design.framing,
+      design.seenFraming,
       design.wordsPlace,
       family,
+      design.scene is MushafScene ? design.scene : null,
+      pages,
     );
     // The person's pictures put over it, as they are read.
     final pictures = <String, ui.Image>{
@@ -127,7 +134,12 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
       WidgetsBinding.instance.addPostFrameCallback((_) => last.dispose());
     }
     _artOf = of;
+    final mushaf = switch (design.scene) {
+      final MushafScene scene => _mushaf(scene, design, timeline, texts, pages),
+      _ => null,
+    };
     return _art = VideoArt(
+      mushaf: mushaf,
       timeline: timeline,
       fontFamily: texts.fontFamily,
       caption: caption,
@@ -136,9 +148,46 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
       shade: design.shade,
       place: design.wordsPlace,
       captionFamily: family,
-      framing: design.framing,
+      framing: design.seenFraming,
       texts: design.texts,
       pictures: pictures,
+    );
+  }
+
+  /// What a Mushaf video draws; paper alone until its [pages] are read.
+  VideoMushaf _mushaf(
+    MushafScene scene,
+    AyahVideoDesign design,
+    VideoTimeline timeline,
+    AyahTexts texts,
+    MushafPages? pages,
+  ) {
+    final l10n = context.l10n;
+    final digits = ref.read(displayDigitsFormatterProvider);
+    final metadata = texts.metadata;
+    return (
+      scene: scene,
+      sheets: pages?.sheets ?? const {},
+      margins: {
+        for (final MapEntry(key: number, value: sheet)
+            in (pages?.sheets ?? const <int, MushafSheet>{}).entries)
+          number: (
+            surah: l10n.surahTitle(
+              metadata
+                  .surah(sheet.page.layout.regions.first.ref.surah)
+                  .nameIn(l10n.localeName),
+            ),
+            juz: l10n.juzTitle(digits('${metadata.juzOfPage(number).number}')),
+            number: digits('$number'),
+          ),
+      },
+      spans: [
+        if (pages != null)
+          for (final span in ayahSpans(timeline, [
+            ...AyahOrder.of(texts).refs(design.range),
+          ]))
+            (span: span, page: pages.pageOf[span.ref]!),
+      ],
     );
   }
 
@@ -146,6 +195,17 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
   /// the person's clips.
   List<SceneClip> _scenes(VideoScene scene, String film, int totalMs) =>
       switch (scene) {
+        // The paper, all along; the page is laid over it.
+        MushafScene() => [
+          (
+            path: film,
+            isImage: true,
+            startMs: 0,
+            endMs: totalMs,
+            view: const VideoView(),
+            speed: 1,
+          ),
+        ],
         OfferedScene(:final view) => [
           (
             path: film,
@@ -363,14 +423,26 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
       lastWord: design.lastWord,
     );
     final soFar = ref.watch(videoSoFarProvider(speech));
+    final mushaf = switch (design.scene) {
+      MushafScene(:final paper) => ref.watch(
+        videoMushafProvider((
+          editionId: design.editionId,
+          range: design.range,
+          paper: paper,
+        )),
+      ),
+      _ => null,
+    };
     final art = texts != null && soFar.timeline != null
-        ? _draw(design, soFar.timeline!, texts)
+        ? _draw(design, soFar.timeline!, texts, mushaf?.value)
         : null;
     final voiceWhole = soFar.of > 0 && soFar.got == soFar.of;
     final film = switch (design.scene) {
       OfferedScene(:final id) => ref.watch(backgroundFilmProvider(id)),
       // The person's clips are already on the phone.
       OwnScene() => const AsyncData(''),
+      // What is behind the page is its paper, made with the pages read.
+      MushafScene() => mushaf!.whenData((pages) => pages.paper),
     };
     // Null while one of them is still being unpacked.
     final sounds = ref.watch(natureSoundsProvider(design));
@@ -399,7 +471,7 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
       scene: design.scene,
       // A background still downloading plays from where it is kept.
       film: switch (design.scene) {
-        OwnScene() => null,
+        OwnScene() || MushafScene() => null,
         OfferedScene(:final id) =>
           film.hasValue && !film.isLoading
               ? film.value
@@ -412,7 +484,7 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
       more: !voiceWhole,
       loaded: loaded,
       making: making != null,
-      framing: design.framing,
+      framing: design.seenFraming,
       onView: (clip, view) => ref
           .read(videoEditorProvider(widget.start).notifier)
           .change((d) => d.copyWith(scene: d.scene.viewed(clip, view))),
@@ -498,12 +570,17 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
                 AppNotice(
                   voiceFailed
                       ? l10n.videoVoiceFailed
+                      : design.scene is MushafScene
+                      ? l10n.videoMushafFailed
                       : l10n.videoBackgroundFailed,
                   error: true,
+                  // Only an important notice shows what can be done.
+                  important: true,
                   action: TextButton(
                     onPressed: () => ref
                       ..invalidate(recitedAyahProvider)
-                      ..invalidate(backgroundFilmProvider),
+                      ..invalidate(backgroundFilmProvider)
+                      ..invalidate(videoMushafProvider),
                     child: Text(l10n.retry),
                   ),
                 )
@@ -729,6 +806,15 @@ class _ArtPictures implements VideoPictures {
     final pictures = <Uint8List>[];
     final layers =
         <({int? picture, int? colour, LayerTime time, bool above})>[];
+    await for (final page in art.mushafLayers()) {
+      layers.add((
+        picture: pictures.length,
+        colour: null,
+        time: page.time,
+        above: false,
+      ));
+      pictures.add(page.png);
+    }
     if (scene case OwnScene(:final clips)) {
       // Each clip's last picture is drawn once, however often it goes.
       final drawn = <int, int?>{};
@@ -848,7 +934,7 @@ class _ArtPictures implements VideoPictures {
           final Uint8List jpeg => await ui.ImmutableBuffer.fromUint8List(jpeg),
           null => null,
         },
-        OwnScene() => null,
+        OwnScene() || MushafScene() => null,
       };
       if (buffer == null) return null;
       final codec = await ui.instantiateImageCodecFromBuffer(

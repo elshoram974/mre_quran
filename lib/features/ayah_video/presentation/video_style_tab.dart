@@ -59,83 +59,90 @@ class _VideoStyleTabState extends ConsumerState<VideoStyleTab> {
               ),
           ],
         ),
-        const SizedBox(height: AppTokens.spaceMedium),
-        AppSectionHeader(title: l10n.videoBorderTitle),
-        Wrap(
-          spacing: AppTokens.spaceSmall,
-          runSpacing: AppTokens.spaceSmall,
-          children: [
-            for (final border in VideoBorder.values)
-              ChoiceChip(
-                key: ValueKey('videoBorder-${border.name}'),
-                avatar: design.border == border
-                    ? null
-                    : switch (borderColour(border, design.borderColour)) {
-                        final Color colour => _Dot(colour),
-                        null => Icon(switch (border) {
-                          VideoBorder.whole => Icons.fit_screen_outlined,
-                          VideoBorder.glass => Icons.blur_on_rounded,
-                          _ => Icons.crop_free_rounded,
-                        }),
-                      },
-                label: Text(l10n.videoBorder(border.name)),
-                selected: design.border == border,
-                onSelected: (_) => _change((d) => d.copyWith(border: border)),
-              ),
-          ],
-        ),
-        if (design.border == VideoBorder.custom)
-          Padding(
-            padding: const EdgeInsetsDirectional.only(
-              top: AppTokens.spaceMedium,
-            ),
-            child: VideoColourPicker(
-              colour: design.borderColour,
-              onChanged: (colour) =>
-                  _change((d) => d.copyWith(borderColour: colour)),
-            ),
-          ),
-        if (design.border.isFrame)
-          Padding(
-            padding: const EdgeInsetsDirectional.only(
-              top: AppTokens.spaceMedium,
-            ),
-            child: TextSizeSlider(
-              title: l10n.videoInner,
-              value: design.inner,
-              min: VideoFrames.inners.$1,
-              max: VideoFrames.inners.$2,
-              formatDigits: digits,
-              lessIcon: Icons.photo_size_select_small_rounded,
-              moreIcon: Icons.photo_size_select_large_rounded,
-              onChanged: (inner) => _change((d) => d.copyWith(inner: inner)),
-              onChangeEnd: (inner) => _change((d) => d.copyWith(inner: inner)),
-            ),
-          ),
-        // Square at one end, and as round as they may be at the other: of
-        // what is inside a frame, or of the video itself with none.
-        if (design.border != VideoBorder.whole) ...[
-          Text(l10n.videoCorner, style: Theme.of(context).textTheme.titleSmall),
-          Row(
+        // A page of the Mushaf keeps its own colours, size and place.
+        if (design.scene is! MushafScene) ...[
+          const SizedBox(height: AppTokens.spaceMedium),
+          AppSectionHeader(title: l10n.videoBorderTitle),
+          Wrap(
+            spacing: AppTokens.spaceSmall,
+            runSpacing: AppTokens.spaceSmall,
             children: [
-              const Icon(Icons.crop_square_rounded, size: 20),
-              Expanded(
-                child: Slider.adaptive(
-                  key: const ValueKey('videoCorner'),
-                  value: design.framing.corner,
-                  max: VideoFrames.roundest,
-                  semanticFormatterCallback: (corner) =>
-                      '${l10n.videoCorner} ${digits('${(corner / VideoFrames.roundest * 100).round()}')}',
-                  onChanged: (corner) => _change(
-                    (d) => d.border.isFrame
-                        ? d.copyWith(corner: corner)
-                        : d.copyWith(edge: corner),
-                  ),
+              for (final border in VideoBorder.values)
+                ChoiceChip(
+                  key: ValueKey('videoBorder-${border.name}'),
+                  avatar: design.border == border
+                      ? null
+                      : switch (borderColour(border, design.borderColour)) {
+                          final Color colour => _Dot(colour),
+                          null => Icon(switch (border) {
+                            VideoBorder.whole => Icons.fit_screen_outlined,
+                            VideoBorder.glass => Icons.blur_on_rounded,
+                            _ => Icons.crop_free_rounded,
+                          }),
+                        },
+                  label: Text(l10n.videoBorder(border.name)),
+                  selected: design.border == border,
+                  onSelected: (_) => _change((d) => d.copyWith(border: border)),
                 ),
-              ),
-              const Icon(Icons.circle_outlined, size: 20),
             ],
           ),
+          if (design.border == VideoBorder.custom)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
+                top: AppTokens.spaceMedium,
+              ),
+              child: VideoColourPicker(
+                colour: design.borderColour,
+                onChanged: (colour) =>
+                    _change((d) => d.copyWith(borderColour: colour)),
+              ),
+            ),
+          if (design.border.isFrame)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
+                top: AppTokens.spaceMedium,
+              ),
+              child: TextSizeSlider(
+                title: l10n.videoInner,
+                value: design.inner,
+                min: VideoFrames.inners.$1,
+                max: VideoFrames.inners.$2,
+                formatDigits: digits,
+                lessIcon: Icons.photo_size_select_small_rounded,
+                moreIcon: Icons.photo_size_select_large_rounded,
+                onChanged: (inner) => _change((d) => d.copyWith(inner: inner)),
+                onChangeEnd: (inner) =>
+                    _change((d) => d.copyWith(inner: inner)),
+              ),
+            ),
+          // Square at one end, and as round as they may be at the other: of
+          // what is inside a frame, or of the video itself with none.
+          if (design.border != VideoBorder.whole) ...[
+            Text(
+              l10n.videoCorner,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            Row(
+              children: [
+                const Icon(Icons.crop_square_rounded, size: 20),
+                Expanded(
+                  child: Slider.adaptive(
+                    key: const ValueKey('videoCorner'),
+                    value: design.framing.corner,
+                    max: VideoFrames.roundest,
+                    semanticFormatterCallback: (corner) =>
+                        '${l10n.videoCorner} ${digits('${(corner / VideoFrames.roundest * 100).round()}')}',
+                    onChanged: (corner) => _change(
+                      (d) => d.border.isFrame
+                          ? d.copyWith(corner: corner)
+                          : d.copyWith(edge: corner),
+                    ),
+                  ),
+                ),
+                const Icon(Icons.circle_outlined, size: 20),
+              ],
+            ),
+          ],
         ],
         const SizedBox(height: AppTokens.spaceLarge),
         AppGroupCard(
@@ -147,52 +154,54 @@ class _VideoStyleTabState extends ConsumerState<VideoStyleTab> {
             ),
           ],
         ),
-        const SizedBox(height: AppTokens.spaceLarge),
-        AppSectionHeader(title: l10n.videoInkTitle),
-        Wrap(
-          spacing: AppTokens.spaceSmall,
-          runSpacing: AppTokens.spaceSmall,
-          children: [
-            for (final ink in VideoInk.values)
-              ChoiceChip(
-                avatar: design.ink == ink
-                    ? null
-                    : _Dot(AppPalette.videoInks[ink.index]),
-                label: Text(l10n.videoInk(ink.name)),
-                selected: design.ink == ink,
-                onSelected: (_) => _change((d) => d.copyWith(ink: ink)),
+        if (design.scene is! MushafScene) ...[
+          const SizedBox(height: AppTokens.spaceLarge),
+          AppSectionHeader(title: l10n.videoInkTitle),
+          Wrap(
+            spacing: AppTokens.spaceSmall,
+            runSpacing: AppTokens.spaceSmall,
+            children: [
+              for (final ink in VideoInk.values)
+                ChoiceChip(
+                  avatar: design.ink == ink
+                      ? null
+                      : _Dot(AppPalette.videoInks[ink.index]),
+                  label: Text(l10n.videoInk(ink.name)),
+                  selected: design.ink == ink,
+                  onSelected: (_) => _change((d) => d.copyWith(ink: ink)),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppTokens.spaceMedium),
+          TextSizeSlider(
+            title: l10n.videoTextSize,
+            value: design.textScale,
+            min: smallest,
+            max: largest,
+            formatDigits: digits,
+            onChangeEnd: (size) => _change((d) => d.copyWith(textScale: size)),
+          ),
+          Text(
+            l10n.videoWordsPlace,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          Row(
+            children: [
+              const Icon(Icons.vertical_align_top_rounded, size: 20),
+              Expanded(
+                child: Slider.adaptive(
+                  key: const ValueKey('videoWordsPlace'),
+                  value: design.wordsPlace,
+                  min: -1,
+                  divisions: 10,
+                  onChanged: (place) =>
+                      _change((d) => d.copyWith(wordsPlace: place)),
+                ),
               ),
-          ],
-        ),
-        const SizedBox(height: AppTokens.spaceMedium),
-        TextSizeSlider(
-          title: l10n.videoTextSize,
-          value: design.textScale,
-          min: smallest,
-          max: largest,
-          formatDigits: digits,
-          onChangeEnd: (size) => _change((d) => d.copyWith(textScale: size)),
-        ),
-        Text(
-          l10n.videoWordsPlace,
-          style: Theme.of(context).textTheme.titleSmall,
-        ),
-        Row(
-          children: [
-            const Icon(Icons.vertical_align_top_rounded, size: 20),
-            Expanded(
-              child: Slider.adaptive(
-                key: const ValueKey('videoWordsPlace'),
-                value: design.wordsPlace,
-                min: -1,
-                divisions: 10,
-                onChanged: (place) =>
-                    _change((d) => d.copyWith(wordsPlace: place)),
-              ),
-            ),
-            const Icon(Icons.vertical_align_bottom_rounded, size: 20),
-          ],
-        ),
+              const Icon(Icons.vertical_align_bottom_rounded, size: 20),
+            ],
+          ),
+        ],
         if (!design.looksAsSet)
           Align(
             alignment: AlignmentDirectional.centerStart,

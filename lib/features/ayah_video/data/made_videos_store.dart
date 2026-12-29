@@ -105,6 +105,7 @@ class MadeVideosStore {
         for (final clip in clips) clip.at(name(clip.path)),
       ]),
       final OfferedScene offered => offered,
+      final MushafScene mushaf => mushaf,
     },
     texts: [
       for (final text in design.texts)

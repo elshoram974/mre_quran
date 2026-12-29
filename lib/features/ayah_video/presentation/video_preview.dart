@@ -217,7 +217,7 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
   /// The person's clip shown now; null over one of the app's backgrounds.
   OwnClip? get _own => switch (widget.scene) {
     OwnScene(:final clips) => clips[math.min(_clip, clips.length - 1)],
-    OfferedScene() => null,
+    OfferedScene() || MushafScene() => null,
   };
 
   /// Shows the clip that is behind the words at this moment.
@@ -823,6 +823,7 @@ class VideoSceneStill extends StatelessWidget {
       errorBuilder: _noStill,
     ),
     OwnScene(:final clips) => VideoClipStill(clips.first),
+    MushafScene(:final paper) => ColoredBox(color: Color(paper)),
   };
 }
 

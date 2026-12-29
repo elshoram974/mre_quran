@@ -187,7 +187,14 @@ void main() {
     final app = await pumpAyahVideo(tester);
     await tab(app, 'الخلفية');
     // Not on the phone: the second that suits 27:88.
-    await tester.tap(find.bySemanticsLabel(RegExp('سحاب وسماء')).at(1));
+    // Along the strip, past the Mushaf's page and the first of them; held by
+    // its widget, as scrolling to it lets the first go.
+    final second = find.byWidget(
+      tester.widget(find.bySemanticsLabel(RegExp('سحاب وسماء')).at(1)),
+    );
+    await tester.ensureVisible(second);
+    await tester.pump();
+    await tester.tap(second);
     await app.settle();
     expect(app.design.scene, isNot(const OfferedScene('clouds')));
     expect(find.textContaining('تعذّر تحميل الخلفية'), findsOneWidget);

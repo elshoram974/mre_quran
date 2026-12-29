@@ -5,7 +5,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../../core/theme/app_palette.dart';
+import '../../mushaf/domain/svg_page.dart';
+import '../../mushaf/presentation/mushaf_paint.dart';
+import '../../mushaf/presentation/mushaf_ornaments.dart';
+
+import 'package:vector_graphics/vector_graphics.dart' show PictureInfo;
+
+import '../../settings/domain/app_settings.dart';
 import '../domain/ayah_video.dart';
+import '../domain/mushaf_video.dart';
 import '../domain/video_filter.dart';
 import '../domain/video_motion.dart';
 import '../domain/video_schedule.dart';
@@ -15,6 +23,7 @@ import '../domain/video_text.dart';
 import '../domain/video_timeline.dart';
 import '../domain/video_view.dart';
 import 'video_framed.dart';
+import 'video_mushaf.dart';
 
 /// A letter's place in its line, and when it starts to come down.
 typedef _Letter = ({Rect rect, double atMs});
@@ -67,9 +76,12 @@ class VideoArt {
     this.framing = _filling,
     List<VideoText> texts = const [],
     Map<String, ui.Image> pictures = const {},
+    this.mushaf,
   }) {
     _caption = _layCaption(caption);
     write(texts, pictures);
+    // The Mushaf's own page stands in place of ayahs laid out here.
+    if (mushaf != null) return;
     final style = TextStyle(
       fontFamily: fontFamily,
       fontSize: _size * textScale,
@@ -131,6 +143,10 @@ class VideoArt {
       }
     }
   }
+
+  /// The pages shown in place of the ayahs, over a plain paper; null over a
+  /// background.
+  final VideoMushaf? mushaf;
 
   /// The words and their times.
   final VideoTimeline timeline;
@@ -459,8 +475,9 @@ class VideoArt {
             fontFamily: captionFamily,
             fontSize: size,
             height: 1.4,
-            color: AppPalette.videoInk.withValues(alpha: opacity),
-            shadows: _shadows,
+            color: (mushaf == null ? AppPalette.videoInk : _scriptColour)
+                .withValues(alpha: opacity),
+            shadows: mushaf == null ? _shadows : null,
           ),
         ),
         // Only which way a mixed line runs; each is centred whole.
@@ -479,7 +496,8 @@ class VideoArt {
     add(caption.app, 12, .8, before: 8);
     // Tall, at one place whatever is written; else as low as it goes.
     final lowest = _room.bottom - (framing.border.isFrame ? 14 : 20) - top;
-    _captionTop = framing.shape == VideoShape.tall
+    // A page of the Mushaf takes all the room over it that it can.
+    _captionTop = framing.shape == VideoShape.tall && mushaf == null
         ? math.min(_height - 132, lowest)
         : lowest;
     return [
@@ -499,8 +517,8 @@ class VideoArt {
     return stops;
   }
 
-  /// Paints the shade and the caption.
-  void _paintStill(Canvas canvas) {
+  /// Darkens the background where words stand on it.
+  void _paintShade(Canvas canvas) {
     // A border keeps its colour.
     canvas.drawRRect(
       _room,
@@ -512,6 +530,14 @@ class VideoArt {
             ),
         ], _shadeStops()),
     );
+  }
+
+  /// Paints the shade and the caption.
+  void _paintStill(Canvas canvas) {
+    // A page of the Mushaf is read as it is.
+    if (mushaf == null) {
+      _paintShade(canvas);
+    }
     if (framing.border == VideoBorder.glass) {
       // The light on the edge of the glass.
       canvas.drawRRect(
@@ -632,6 +658,7 @@ class VideoArt {
     canvas
       ..save()
       ..scale(size.width / _width);
+    _paintMushaf(canvas, nowMs);
     _paintStill(canvas);
     for (final line in _lines) {
       final shown = VideoMotion.shown(nowMs, line.endMs);
@@ -719,6 +746,194 @@ class VideoArt {
     return data!.buffer.asUint8List();
   }
 
+  Color get _scriptColour => Color(mushaf!.scene.ink);
+
+  /// Room over the page for its surah and juz, and under it for its number.
+  static const double _head = 34, _foot = 24;
+
+  /// Where the page [page] stands: whole, between the top and the caption.
+  Rect _sheetRect(SvgPagePicture page) {
+    final content = page.layout.content;
+    final (width, height) = (pageBoxWidth(content), pageBoxHeight(content));
+    final top = _room.top + _head;
+    final room = _captionTop - _foot - top;
+    final scale = math.min((_room.width - 16) / width, room / height);
+    return Rect.fromLTWH(
+      _room.center.dx - width * scale / 2,
+      top + (room - height * scale) / 2,
+      width * scale,
+      height * scale,
+    );
+  }
+
+  final Map<int, ui.Picture> _sheets = {};
+
+  /// Page [number] as printed: its surah frames, script and ayah marks, and
+  /// what its margins say. Recorded once.
+  ui.Picture _sheet(int number) => _sheets[number] ??= () {
+    final look = mushaf!;
+    final sheet = look.sheets[number]!;
+    final rect = _sheetRect(sheet.page);
+    final content = sheet.page.layout.content;
+    final scale = rect.width / pageBoxWidth(content);
+    final accent = Color(look.scene.accent);
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    for (final title in sheet.page.titles) {
+      final (:box, :nameWidth) = surahTitleFrame(title, sheet.page.layout);
+      canvas
+        ..save()
+        ..translate(
+          rect.left + (box.left - content.left) * scale,
+          rect.top + (box.top - content.top) * scale,
+        );
+      SurahFramePainter(
+        style:
+            SurahFrameStyle.values.asNameMap()[look.scene.frame] ??
+            SurahFrameStyle.cartouche,
+        nameWidth: nameWidth * scale,
+        paper: Color(look.scene.paper),
+        band: accent.withValues(alpha: 0.12),
+        stroke: accent.withValues(alpha: 0.85),
+      ).paint(
+        canvas,
+        Size(pageBoxWidth(box) * scale, pageBoxHeight(box) * scale),
+      );
+      canvas.restore();
+    }
+    void layer(PictureInfo drawn, Color colour) {
+      canvas
+        ..saveLayer(
+          rect,
+          Paint()..colorFilter = ColorFilter.mode(colour, BlendMode.srcIn),
+        )
+        ..translate(rect.left, rect.top)
+        ..scale(rect.width / drawn.size.width, rect.height / drawn.size.height)
+        ..drawPicture(drawn.picture)
+        ..restore();
+    }
+
+    layer(sheet.ink, _scriptColour);
+    layer(sheet.marks, accent);
+    final margin = look.margins[number]!;
+    // As the printed page: the surah at the right, the juz at the left and
+    // the number in the middle below, whatever the app's language.
+    void write(String text, double Function(double width) at, double top) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: TextStyle(
+            fontFamily: captionFamily,
+            fontSize: 12,
+            color: accent,
+          ),
+        ),
+        textDirection: TextDirection.rtl,
+        maxLines: 1,
+      )..layout();
+      painter
+        ..paint(canvas, Offset(at(painter.width), top))
+        ..dispose();
+    }
+
+    write(margin.surah, (width) => rect.right - width, rect.top - 22);
+    write(margin.juz, (_) => rect.left, rect.top - 22);
+    write(
+      margin.number,
+      (width) => rect.center.dx - width / 2,
+      rect.bottom + 4,
+    );
+    return recorder.endRecording();
+  }();
+
+  /// The wash over the ayah of [at] on its page; null when the page does not
+  /// show where it is.
+  (Path, Paint)? _wash(({AyahSpan span, int page}) at) {
+    final sheet = mushaf!.sheets[at.page];
+    final region = sheet?.page.layout.regionOf(at.span.ref);
+    if (sheet == null || region == null) return null;
+    final rect = _sheetRect(sheet.page);
+    final content = sheet.page.layout.content;
+    return (
+      regionPath(
+        region,
+        scale: rect.width / pageBoxWidth(content),
+        origin: (x: content.left, y: content.top),
+      ).shift(rect.topLeft),
+      Paint()..color = Color(mushaf!.scene.highlight),
+    );
+  }
+
+  /// The page last drawn, as a picture: its thousand outlines are not drawn
+  /// again for every frame.
+  (int, ui.Image)? _shown;
+
+  /// Paints the paper, the ayah heard at [nowMs] and the page it is on.
+  void _paintMushaf(Canvas canvas, double nowMs) {
+    final look = mushaf;
+    if (look == null) return;
+    final frame = Rect.fromLTWH(0, 0, _width, _height);
+    canvas.drawRect(frame, Paint()..color = Color(look.scene.paper));
+    if (look.spans.isEmpty) return;
+    var at = look.spans.first;
+    for (final next in look.spans) {
+      if (next.span.startMs <= nowMs) {
+        at = next;
+      }
+    }
+    if (!look.sheets.containsKey(at.page)) return;
+    if (_wash(at) case (final path, final paint)) canvas.drawPath(path, paint);
+    var shown = _shown;
+    if (shown == null || shown.$1 != at.page) {
+      shown?.$2.dispose();
+      final recorder = ui.PictureRecorder();
+      Canvas(recorder)
+        ..scale(_scale)
+        ..drawPicture(_sheet(at.page));
+      final picture = recorder.endRecording();
+      shown = _shown = (
+        at.page,
+        picture.toImageSync(framing.shape.width, framing.shape.height),
+      );
+      picture.dispose();
+    }
+    canvas.drawImageRect(
+      shown.$2,
+      Offset.zero & Size(shown.$2.width.toDouble(), shown.$2.height.toDouble()),
+      frame,
+      Paint()..filterQuality = FilterQuality.medium,
+    );
+  }
+
+  /// The pages as pictures for the film, each as large as the video: first the
+  /// wash of each ayah while it is heard, then each page over them while its
+  /// ayahs are.
+  Stream<({Uint8List png, LayerTime time})> mushafLayers() async* {
+    final look = mushaf;
+    if (look == null) return;
+    final size = Size(_width, _height);
+    for (final at in look.spans) {
+      if (at.span.endMs <= at.span.startMs) continue;
+      final wash = _wash(at);
+      if (wash == null) continue;
+      yield (
+        png: await _png(size, (canvas) => canvas.drawPath(wash.$1, wash.$2)),
+        time: LayerTime(startMs: at.span.startMs, endMs: at.span.endMs),
+      );
+    }
+    final pages = <int, (int, int)>{};
+    for (final (:span, :page) in look.spans) {
+      pages[page] = (pages[page]?.$1 ?? span.startMs, span.endMs);
+    }
+    for (final MapEntry(key: page, value: (from, to)) in pages.entries) {
+      if (to <= from || !look.sheets.containsKey(page)) continue;
+      yield (
+        png: await _png(size, (canvas) => canvas.drawPicture(_sheet(page))),
+        time: LayerTime(startMs: from, endMs: to),
+      );
+    }
+  }
+
   /// What stays over the background for the whole video, as a PNG.
   Future<Uint8List> stillImage() => _png(Size(_width, _height), _paintStill);
 
@@ -758,6 +973,9 @@ class VideoArt {
 
   /// A moment to stand still at: the first words are all in their place.
   double get restMs {
+    if (mushaf != null) {
+      return math.min(VideoMotion.fadeMs, timeline.totalMs).toDouble();
+    }
     if (_lines.isEmpty) return 0;
     final screenEnd = _lines.first.endMs;
     final letters = [
@@ -777,7 +995,13 @@ class VideoArt {
     VideoView view = const VideoView(),
   ]) => _png(Size(_width / 2, _height / 2), (canvas) {
     final frame = Rect.fromLTWH(0, 0, _width / 2, _height / 2);
-    canvas.drawRect(frame, Paint()..color = AppPalette.videoShade);
+    canvas.drawRect(
+      frame,
+      Paint()
+        ..color = mushaf == null
+            ? AppPalette.videoShade
+            : Color(mushaf!.scene.paper),
+    );
     if (behind != null) {
       paintFramed(canvas, frame.size, behind, framing, view);
     }
@@ -798,6 +1022,7 @@ class VideoArt {
     framing: framing,
     texts: written.value,
     pictures: _pictures,
+    mushaf: mushaf,
   );
 
   /// Lets go of what was laid out.
@@ -814,6 +1039,10 @@ class VideoArt {
     for (final picture in _pictures.values) {
       picture.dispose();
     }
+    for (final sheet in _sheets.values) {
+      sheet.dispose();
+    }
+    _shown?.$2.dispose();
     written.dispose();
   }
 }

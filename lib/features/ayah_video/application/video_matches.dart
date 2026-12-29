@@ -62,7 +62,7 @@ List<VideoSound> soundsOfScene(
     for (final background in backgrounds)
       if (background.id == id) ...VideoSound.of(background),
   ],
-  OwnScene() => const [],
+  OwnScene() || MushafScene() => const [],
 };
 
 /// [design] over [scene]. A sound that belonged to the old scene gives way to
@@ -78,6 +78,16 @@ AyahVideoDesign overScene(
     for (final sound in design.sounds.keys)
       if (before.contains(sound) && !after.contains(sound)) sound,
   ];
+  // Over the Mushaf only the recitation is heard, unless the person adds to it.
+  if (scene is MushafScene) {
+    return design.copyWith(
+      scene: scene,
+      sounds: {
+        for (final MapEntry(:key, :value) in design.sounds.entries)
+          if (!leaving.contains(key)) key: value,
+      },
+    );
+  }
   if (leaving.isEmpty || after.isEmpty) return design.copyWith(scene: scene);
   return design.copyWith(
     scene: scene,

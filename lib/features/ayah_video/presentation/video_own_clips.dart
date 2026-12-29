@@ -100,7 +100,7 @@ Future<void> addOwnClips(
     editor.change((design) {
       final before = switch (design.scene) {
         OwnScene(:final clips) => clips,
-        OfferedScene() => const <OwnClip>[],
+        OfferedScene() || MushafScene() => const <OwnClip>[],
       };
       return overScene(
         design,
