@@ -109,10 +109,12 @@ void main() {
     expect(app.design.sounds.keys, [VideoSound.thunder]);
     await press(find.byKey(const ValueKey('videoSound-birds')));
     expect(app.design.sounds.keys, [VideoSound.thunder, VideoSound.birds]);
-    expect(
-      (app.container.read(previewSoundProvider) as FakePreviewSound).nature,
-      hasLength(2),
-    );
+    final preview =
+        app.container.read(previewSoundProvider) as FakePreviewSound;
+    // The sounds' files are fetched first, which a slow machine takes longer
+    // over.
+    await app.until(() => preview.nature.length == 2);
+    expect(preview.nature, hasLength(2));
     await ready(app);
     await tester.tap(share());
     await app.until(() => app.sharer.videos.isNotEmpty);
