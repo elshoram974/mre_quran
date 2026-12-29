@@ -469,8 +469,8 @@ final class AyahVideoChannel: NSObject {
       let shown = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
     else { throw failure }
     let films: [(source: AVAssetTrack, range: CMTimeRange)] = try video.scenes.map { scene in
-      let file = scene.isImage ? clockFilm : URL(fileURLWithPath: scene.path)
-      guard let file, let source = AVURLAsset(url: file).tracks(withMediaType: .video).first else { throw failure }
+      let clip = scene.isImage ? clockFilm : URL(fileURLWithPath: scene.path)
+      guard let file = clip, let source = AVURLAsset(url: file).tracks(withMediaType: .video).first else { throw failure }
       let wanted = scene.isImage
         ? CMTimeRange(start: .zero, duration: time(scene.endMs - scene.startMs))
         : scene.endMs > 0 ? CMTimeRange(start: time(scene.startMs), end: time(scene.endMs)) : source.timeRange
@@ -666,14 +666,14 @@ final class AyahVideoChannel: NSObject {
       return placed(frame, image, view, whole: true).composited(over: around).cropped(to: frame)
     }
     let room = frame.insetBy(dx: frame.width * (1 - border.inner) / 2, dy: frame.height * (1 - border.inner) / 2)
-    let corners = CIFilter(
+    let rounded = CIFilter(
       name: "CIRoundedRectangleGenerator",
       parameters: [
         "inputExtent": CIVector(cgRect: room), "inputRadius": border.corner * short,
         "inputColor": CIColor(red: 1, green: 1, blue: 1),
       ])?.outputImage
     let inside = filling(room, with: image, view)
-    guard let corners else { return inside.composited(over: around) }
+    guard let corners = rounded else { return inside.composited(over: around) }
     return inside.applyingFilter(
       "CIBlendWithMask", parameters: ["inputBackgroundImage": around, "inputMaskImage": corners]
     ).cropped(to: frame)
@@ -723,14 +723,14 @@ final class AyahVideoChannel: NSObject {
     let end = (film["endMs"] as? NSNumber)?.doubleValue ?? 0
     let part = end > 0 ? CMTimeRange(start: Self.time(start), end: Self.time(end)) : CMTimeRange.invalid
     let path = film["path"] as? String ?? ""
-    let url = path.hasPrefix("https:") ? URL(string: path) : URL(fileURLWithPath: path)
+    let address = path.hasPrefix("https:") ? URL(string: path) : URL(fileURLWithPath: path)
     let sound = film["sound"] as? Bool ?? false
     if sound {
       // Heard with the silent switch on, as the recitation is.
       try? AVAudioSession.sharedInstance().setCategory(.playback)
       try? AVAudioSession.sharedInstance().setActive(true)
     }
-    guard let textures, let url,
+    guard let textures, let url = address,
       let loop = LoopTexture(
         url: url, part: part, sound: sound, repeats: film["loop"] as? Bool ?? true,
         speed: (film["speed"] as? NSNumber)?.floatValue ?? 1, textures: textures)
