@@ -3502,6 +3502,12 @@ abstract class AppLocalizations {
   /// **'It is removed from your phone.'**
   String get adhanDeleteMessage;
 
+  /// No description provided for @adhanDeleteOwnMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The copy kept in the app is deleted. Your own file stays.'**
+  String get adhanDeleteOwnMessage;
+
   /// No description provided for @adhanUse.
   ///
   /// In en, this message translates to:

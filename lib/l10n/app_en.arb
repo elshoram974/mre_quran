@@ -1230,6 +1230,7 @@
   "adhanDelete": "Delete download",
   "adhanDeleteTitle": "Delete this sound?",
   "adhanDeleteMessage": "It is removed from your phone.",
+  "adhanDeleteOwnMessage": "The copy kept in the app is deleted. Your own file stays.",
   "adhanUse": "Use this voice",
   "adhanInUse": "In use",
   "adhanBuiltIn": "Built in",

@@ -10,6 +10,7 @@ import 'package:mre_quran/features/recitation/application/recitation_controller.
 import 'package:mre_quran/features/recitation/application/recitation_providers.dart';
 import 'package:mre_quran/features/recitation/data/reciters_catalogue.dart';
 import 'package:mre_quran/features/recitation/domain/audio_download.dart';
+import 'package:mre_quran/features/recitation/domain/playlist.dart';
 import 'package:mre_quran/features/recitation/presentation/downloads_page.dart';
 
 import '../../../helpers/fake_audio_downloader.dart';
@@ -31,9 +32,10 @@ void main() {
     List<DownloadEntry> entries = const [],
     NetworkKind network = NetworkKind.wifi,
     FakeAudioDownloader? downloader,
+    MemoryDownloadsRepository? repository,
   }) => [
     downloadsRepositoryProvider.overrideWithValue(
-      MemoryDownloadsRepository(entries),
+      repository ?? MemoryDownloadsRepository(entries),
     ),
     audioDownloaderProvider.overrideWithValue(
       downloader ?? FakeAudioDownloader(),
@@ -107,6 +109,79 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  group('picked downloads', () {
+    final two = [
+      entry('s', const AyahRef(112, 1), const AyahRef(112, 4)),
+      DownloadEntry(
+        id: 'h',
+        reciterId: 'husary',
+        from: const AyahRef(113, 1),
+        to: const AyahRef(113, 5),
+        createdAt: DateTime(2026),
+      ),
+    ];
+
+    Future<(PlaylistsHarness, MemoryDownloadsRepository, FakeAyahAudioStore)>
+    pickAll(WidgetTester tester) async {
+      final repo = MemoryDownloadsRepository(two);
+      // Both are recordings of a whole surah.
+      final store = FakeAyahAudioStore()
+        ..saved.addAll([
+          FakeAyahAudioStore.key(reciter.id, 112, 0),
+          FakeAyahAudioStore.key('husary', 113, 0),
+        ]);
+      final harness = await pumpPlaylistsApp(
+        tester,
+        home: const DownloadsPage(),
+        store: store,
+        playlists: [Playlist(id: 'p', name: 'mine', updatedAt: DateTime(2026))],
+        overrides: faked(repository: repo),
+      );
+      await settlePlaylists(tester);
+      final select = find.byKey(const ValueKey('dl-select'));
+      await tester.ensureVisible(select.first);
+      await tester.tap(select.first);
+      await settlePlaylists(tester);
+      await tester.tap(find.byKey(const ValueKey('selection-all')));
+      await settlePlaylists(tester);
+      return (harness, repo, store);
+    }
+
+    testWidgets('are removed only once confirmed', (tester) async {
+      final (_, repo, store) = await pickAll(tester);
+      final delete = find.byKey(const ValueKey('dl-selection-delete'));
+      await tester.tap(delete);
+      await settlePlaylists(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'إلغاء'));
+      await settlePlaylists(tester);
+      expect(repo.entries, hasLength(2));
+      expect(store.saved, hasLength(2));
+      await tester.tap(delete);
+      await settlePlaylists(tester);
+      await tester.tap(find.widgetWithText(TextButton, 'حذف'));
+      await settlePlaylists(tester);
+      await settlePlaylists(tester);
+      expect(repo.entries, isEmpty);
+      expect(store.saved, isEmpty);
+    });
+
+    testWidgets('go to a playlist, each with its own reciter', (tester) async {
+      final (harness, _, _) = await pickAll(tester);
+      await tester.tap(find.byKey(const ValueKey('dl-selection-add')));
+      await settlePlaylists(tester);
+      await tester.tap(find.text('mine'));
+      await settlePlaylists(tester);
+      expect(
+        [
+          for (final e in harness.repo.value.single.entries)
+            '${e.from.surah} ${e.reciterId}',
+        ],
+        ['112 ${reciter.id}', '113 husary'],
+      );
+      await tester.pump(const Duration(seconds: 5));
+    });
+  });
 
   testWidgets('says so when there is nothing, and when offline', (
     tester,

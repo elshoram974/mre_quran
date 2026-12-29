@@ -271,6 +271,33 @@ void main() {
     );
   });
 
+  testWidgets('the copy of an own file is deleted only once sure', (
+    tester,
+  ) async {
+    final h = await _pump(
+      tester,
+      settings: const AdhanSettings(customPath: '/nowhere/adhan.mp3'),
+    );
+    final delete = find.text('حذف التنزيل');
+    await _reveal(tester, delete);
+    await tester.tap(delete);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('ويبقى ملفك الأصلي'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'إلغاء'));
+    await tester.pumpAndSettle();
+    expect(h.adhan.settings.hasCustom, isTrue);
+    await tester.tap(delete);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'حذف التنزيل').last);
+    for (var i = 0; h.adhan.settings.hasCustom && i < 20; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pumpAndSettle();
+    }
+    expect(h.adhan.settings.hasCustom, isFalse);
+  });
+
   testWidgets('says why a download failed', (tester) async {
     final h = await _pump(tester);
     h.store.failWith = VoiceDownloadFailure.network;

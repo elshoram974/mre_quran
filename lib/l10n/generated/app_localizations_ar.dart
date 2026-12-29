@@ -2027,6 +2027,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adhanDeleteMessage => 'يُحذف من هاتفك.';
 
   @override
+  String get adhanDeleteOwnMessage =>
+      'تُحذف النسخة التي في التطبيق، ويبقى ملفك الأصلي.';
+
+  @override
   String get adhanUse => 'استخدام هذا الصوت';
 
   @override

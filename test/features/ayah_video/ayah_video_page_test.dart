@@ -9,6 +9,7 @@ import 'package:mre_quran/features/ayah_video/application/video_editor.dart';
 import 'package:mre_quran/features/ayah_video/application/video_matches.dart';
 import 'package:mre_quran/features/ayah_video/domain/ayah_video.dart';
 import 'package:mre_quran/features/ayah_video/domain/video_sound.dart';
+import 'package:mre_quran/features/ayah_video/domain/made_video.dart';
 import 'package:mre_quran/features/ayah_video/presentation/made_videos.dart';
 import 'package:mre_quran/features/ayah_video/presentation/saved_videos_page.dart';
 import 'package:mre_quran/features/ayah_video/presentation/ayah_video_page.dart';
@@ -227,6 +228,64 @@ void main() {
         await tab(app, name);
         expect(tester.takeException(), isNull);
       }
+    });
+  }
+
+  for (final (name, locale, scale) in [
+    ('Arabic', 'ar', 1.0),
+    ('English, large text', 'en', 2.0),
+  ]) {
+    testWidgets('picked videos are deleted only once sure: $name', (
+      tester,
+    ) async {
+      final folder = Directory.systemTemp.createTempSync('ayah_video');
+      addTearDown(() => folder.deleteSync(recursive: true));
+      final editor = await pumpAyahVideo(tester, folder: folder);
+      await ready(editor);
+      await tester.tap(share());
+      await editor.until(() => editor.sharer.videos.isNotEmpty);
+      await tester.pumpWidget(const SizedBox());
+      final film = File(
+        '${folder.path}/ayah_video_backgrounds/canyon_rain-4825d37f18ba.mp4',
+      )..createSync(recursive: true);
+      film.writeAsBytesSync(List.filled(4000, 1));
+      final app = await pumpAyahVideo(
+        tester,
+        folder: folder,
+        locale: Locale(locale),
+        textScale: scale,
+        home: const SavedVideosPage(),
+      );
+      final background = find.byKey(
+        const ValueKey('videoBackgroundSaved-canyon_rain'),
+      );
+      List<MadeVideo> made() =>
+          app.container.read(madeVideosProvider).value ?? const [];
+      await app.until(
+        () => made().isNotEmpty && background.evaluate().isNotEmpty,
+      );
+      await tester.tap(find.byKey(const ValueKey('videos-select')));
+      await app.settle(6);
+      await tester.tap(find.byKey(const ValueKey('selection-all')));
+      await app.settle(6);
+      expect(tester.takeException(), isNull);
+      final delete = find.byKey(const ValueKey('videos-selection-delete'));
+      final cancel = locale == 'ar' ? 'إلغاء' : 'Cancel';
+      await tester.tap(delete);
+      await app.settle(6);
+      await tester.tap(find.widgetWithText(FilledButton, cancel));
+      await app.settle(6);
+      expect(made(), hasLength(1));
+      expect(film.existsSync(), isTrue);
+      await tester.tap(delete);
+      await app.settle(6);
+      await tester.tap(
+        find.widgetWithText(TextButton, locale == 'ar' ? 'حذف' : 'Delete'),
+      );
+      await app.until(() => made().isEmpty && !film.existsSync());
+      expect(made(), isEmpty);
+      expect(film.existsSync(), isFalse);
+      expect(tester.takeException(), isNull);
     });
   }
 

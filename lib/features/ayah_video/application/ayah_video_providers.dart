@@ -138,14 +138,6 @@ class DownloadedBackgroundsNotifier
     }
     ref.invalidateSelf();
   }
-
-  /// Takes every one off the phone.
-  Future<void> deleteAll() async {
-    await ref.read(backgroundStoreProvider).deleteAll();
-    ref
-      ..invalidate(backgroundFilmProvider)
-      ..invalidateSelf();
-  }
 }
 
 /// How far the download of a background has come, 0 to 1; null while none is

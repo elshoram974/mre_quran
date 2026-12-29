@@ -121,8 +121,11 @@ class _CustomVoiceCardState extends ConsumerState<CustomVoiceCard> {
                 ),
               if (settings.hasCustom)
                 TextButton(
-                  onPressed: () =>
-                      confirmVoiceDelete(context, notifier.deleteCustom),
+                  onPressed: () => confirmVoiceDelete(
+                    context,
+                    notifier.deleteCustom,
+                    own: true,
+                  ),
                   child: Text(l10n.adhanDelete),
                 ),
             ],

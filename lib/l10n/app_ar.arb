@@ -1089,6 +1089,7 @@
   "adhanDelete": "حذف التنزيل",
   "adhanDeleteTitle": "حذف هذا الصوت؟",
   "adhanDeleteMessage": "يُحذف من هاتفك.",
+  "adhanDeleteOwnMessage": "تُحذف النسخة التي في التطبيق، ويبقى ملفك الأصلي.",
   "adhanUse": "استخدام هذا الصوت",
   "adhanInUse": "قيد الاستخدام",
   "adhanBuiltIn": "مدمج",

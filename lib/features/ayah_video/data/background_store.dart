@@ -159,12 +159,6 @@ class BackgroundStore {
     if (await file.exists()) await file.delete();
   }
 
-  /// Takes every film off the phone.
-  Future<void> deleteAll() async {
-    final folder = await _folder();
-    if (await folder.exists()) await folder.delete(recursive: true);
-  }
-
   static Future<Uint8List> _download(
     Uri url,
     void Function(int bytes) onProgress,
