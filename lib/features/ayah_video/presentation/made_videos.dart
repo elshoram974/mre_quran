@@ -19,16 +19,12 @@ import '../../../core/widgets/app_tile_card.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../recitation/presentation/recitation_storage_format.dart';
 import '../../settings/application/digits_provider.dart';
-import '../../mushaf/application/svg_page_providers.dart';
-import '../../mushaf/application/reading_position_provider.dart';
-import '../../quran_text/application/quran_text_providers.dart';
-import '../../quran_text/domain/ayah_range.dart';
 import '../application/ayah_video_providers.dart';
-import '../application/video_editor.dart';
 import '../domain/made_video.dart';
 import '../domain/video_background.dart';
 import '../domain/video_shape.dart';
 import 'video_background_tab.dart';
+import 'new_video.dart';
 import 'video_viewer_page.dart';
 import 'video_words.dart';
 
@@ -297,7 +293,7 @@ class _SavedBackgrounds extends ConsumerWidget {
               onPressed: () async {
                 final id = await showVideoBackgrounds(context, chosen: null);
                 if (id != null && context.mounted) {
-                  await _use(context, ref, id);
+                  await openNewAyahVideo(context, backgroundId: id);
                 }
               },
               icon: const Icon(Icons.landscape_outlined),
@@ -375,10 +371,10 @@ class _SavedBackgrounds extends ConsumerWidget {
       case _Choice.watch:
         final taken = await watchVideos(context, backgroundId: background.id);
         if (taken != null && context.mounted) {
-          await _use(context, ref, taken);
+          await openNewAyahVideo(context, backgroundId: taken);
         }
       case _Choice.use:
-        await _use(context, ref, background.id);
+        await openNewAyahVideo(context, backgroundId: background.id);
       case _Choice.delete:
         final notifier = ref.read(downloadedBackgroundsProvider.notifier);
         if (await _sure(context, l10n.videoBackgroundDeleteTitle)) {
@@ -398,23 +394,6 @@ class _SavedBackgrounds extends ConsumerWidget {
       icon: Icons.delete_outline,
       destructive: true,
     );
-  }
-
-  /// Opens a video of the page being read, over the background [id].
-  Future<void> _use(BuildContext context, WidgetRef ref, String id) async {
-    final router = GoRouter.of(context);
-    final next = ref.read(nextVideoBackgroundProvider.notifier);
-    final edition = ref.read(printedEditionProvider).id;
-    final page = ref.read(readingPositionProvider).value ?? 1;
-    final text = await ref.read(quranTextProvider.future);
-    next.pick(id);
-    await router.push(
-      ayahVideoLocation(
-        editionId: edition,
-        range: AyahRange.single(text.metadata.ayahsOnPage(page).first),
-      ),
-    );
-    next.pick(null);
   }
 }
 

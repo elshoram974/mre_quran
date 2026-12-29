@@ -6457,6 +6457,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get playlistAddShort => 'أضف لقائمة';
 
   @override
+  String get videoToolsTitle => 'فيديو الآيات';
+
+  @override
+  String get videoToolsSubtitle => 'اعمل فيديو لآيات بصوت قارئ وشاركه';
+
+  @override
+  String get videoToolsKeywords =>
+      'فيديو, ريلز, ستوري, مقطع, تصميم, مشاركة, تلاوة, آيات, مونتاج';
+
+  @override
   String get toolsGroupPrayer => 'الصلاة';
 
   @override

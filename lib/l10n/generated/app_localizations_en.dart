@@ -6474,6 +6474,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playlistAddShort => 'Add to list';
 
   @override
+  String get videoToolsTitle => 'Ayah video';
+
+  @override
+  String get videoToolsSubtitle =>
+      'Make a video of ayahs with a reciter and share it';
+
+  @override
+  String get videoToolsKeywords =>
+      'video, reel, story, clip, design, share, recitation, ayah, edit';
+
+  @override
   String get toolsGroupPrayer => 'Prayer';
 
   @override

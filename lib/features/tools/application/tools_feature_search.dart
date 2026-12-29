@@ -20,6 +20,7 @@ extension ToolsFeatureWords on ToolsFeature {
     ToolsFeature.tasbih => l10n.tasbihTitle,
     ToolsFeature.teaching => l10n.teachingTitle,
     ToolsFeature.arbaeen => l10n.arbaeenTitle,
+    ToolsFeature.video => l10n.videoToolsTitle,
     ToolsFeature.listen => l10n.listenToolsTitle,
   };
 
@@ -33,6 +34,7 @@ extension ToolsFeatureWords on ToolsFeature {
     ToolsFeature.tasbih => l10n.tasbihKeywords,
     ToolsFeature.teaching => l10n.teachingKeywords,
     ToolsFeature.arbaeen => l10n.arbaeenKeywords,
+    ToolsFeature.video => l10n.videoToolsKeywords,
     ToolsFeature.listen => l10n.listenToolsKeywords,
   };
 }

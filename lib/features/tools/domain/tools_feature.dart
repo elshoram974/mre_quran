@@ -28,6 +28,9 @@ enum ToolsFeature {
   /// The forty hadith of an-Nawawi.
   arbaeen(AppFeature.arbaeen),
 
+  /// Making a video of recited ayahs.
+  video(AppFeature.ayahVideo),
+
   /// The Listen tab: the Quran recited, by surah, ayah or passage.
   listen(AppFeature.listen);
 

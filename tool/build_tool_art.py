@@ -297,6 +297,21 @@ def occasions():
     ]
 
 
+def video():
+    # A screen playing, under a clapper's striped arm.
+    return [
+        rect(6, 22, 52, 36, 7, INDIGO),
+        rect(10, 26, 44, 28, 4, PAPER),
+        path("M 26 31 L 43 40 L 26 49 Z", CORAL),
+        path("M 6 20 L 55 6 L 57.5 14 L 8.5 28 Z", ("slate", "slate")),
+        path("M 15 17.4 L 22 15.4 L 22.5 24 L 15.5 26 Z", PAPER),
+        path("M 30 13.1 L 37 11.1 L 37.5 19.7 L 30.5 21.7 Z", PAPER),
+        path("M 45 8.9 L 52 6.9 L 52.5 15.5 L 45.5 17.5 Z", PAPER),
+        circle(9.5, 24, 2.4, GOLD),
+        path(star(52, 53, 8, 3.2, 4), GOLD),
+    ]
+
+
 def adhkar_sunrise():
     shapes = [circle(32, 40, 15, GOLD)]
     for angle in (180, 225, 270, 315, 360):
@@ -573,6 +588,7 @@ FOLDERS = {
         teaching,
         arbaeen,
         occasions,
+        video,
     ],
     "adhkar": [
         adhkar_sunrise,

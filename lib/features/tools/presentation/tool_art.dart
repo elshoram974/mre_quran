@@ -9,6 +9,7 @@ import '../../../core/fallback_assets/tools/tasbih.dart';
 import '../../../core/fallback_assets/tools/teaching.dart';
 import '../../../core/fallback_assets/tools/arbaeen.dart';
 import '../../../core/fallback_assets/tools/occasions.dart';
+import '../../../core/fallback_assets/tools/video.dart';
 import '../../../core/fallback_assets/fallback_art.dart';
 
 /// The picture on a Tools tile: a shipped picture, and its drawn stand-in.
@@ -44,7 +45,10 @@ enum ToolPicture {
   arbaeen(paintArbaeen),
 
   /// A lantern.
-  occasions(paintOccasions);
+  occasions(paintOccasions),
+
+  /// A clapperboard over a screen: making a video of the ayahs.
+  video(paintVideo);
 
   const ToolPicture(this.draw);
 

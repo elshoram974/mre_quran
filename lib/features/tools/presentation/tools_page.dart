@@ -14,6 +14,7 @@ import '../../../core/widgets/app_art_tile.dart';
 import '../../../core/widgets/app_tile_grid.dart';
 import '../../adhkar/presentation/adhkar_now.dart';
 import '../../adhkar/presentation/reminders_tile.dart';
+import '../../ayah_video/application/ayah_video_providers.dart';
 import '../../rating/presentation/rating_prompt_card.dart';
 import '../application/tools_feature_search.dart';
 import '../domain/tools_feature.dart';
@@ -35,6 +36,7 @@ class ToolsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final features = ref.watch(featuresProvider);
+    final videos = ref.watch(videoSupportedProvider).value ?? false;
     Widget? feature(ToolsFeature it, ToolPicture picture) =>
         features.has(it.appFeature)
         ? AppArtTile(
@@ -82,6 +84,7 @@ class ToolsPage extends ConsumerWidget {
           feature(ToolsFeature.teaching, ToolPicture.teaching),
           feature(ToolsFeature.arbaeen, ToolPicture.arbaeen),
           feature(ToolsFeature.occasions, ToolPicture.occasions),
+          if (videos) feature(ToolsFeature.video, ToolPicture.video),
         ],
       ),
     ];

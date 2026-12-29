@@ -10531,6 +10531,24 @@ abstract class AppLocalizations {
   /// **'Add to list'**
   String get playlistAddShort;
 
+  /// No description provided for @videoToolsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayah video'**
+  String get videoToolsTitle;
+
+  /// No description provided for @videoToolsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a video of ayahs with a reciter and share it'**
+  String get videoToolsSubtitle;
+
+  /// Words people look for the video maker by, separated by commas
+  ///
+  /// In en, this message translates to:
+  /// **'video, reel, story, clip, design, share, recitation, ayah, edit'**
+  String get videoToolsKeywords;
+
   /// No description provided for @toolsGroupPrayer.
   ///
   /// In en, this message translates to:
