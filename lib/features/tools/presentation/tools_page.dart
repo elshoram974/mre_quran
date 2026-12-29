@@ -84,7 +84,10 @@ class ToolsPage extends ConsumerWidget {
           feature(ToolsFeature.teaching, ToolPicture.teaching),
           feature(ToolsFeature.arbaeen, ToolPicture.arbaeen),
           feature(ToolsFeature.occasions, ToolPicture.occasions),
-          if (videos) feature(ToolsFeature.video, ToolPicture.video),
+          if (videos) ...[
+            feature(ToolsFeature.video, ToolPicture.video),
+            feature(ToolsFeature.mushafVideo, ToolPicture.mushaf),
+          ],
         ],
       ),
     ];

@@ -14,12 +14,15 @@ import 'package:mre_quran/features/ayah_video/domain/mushaf_video.dart';
 import 'package:mre_quran/features/ayah_video/domain/video_filter.dart';
 import 'package:mre_quran/features/ayah_video/domain/video_shape.dart';
 import 'package:mre_quran/features/ayah_video/domain/video_timeline.dart';
+import 'package:mre_quran/features/ayah_video/presentation/video_mushaf.dart';
 import 'package:mre_quran/features/mushaf/application/svg_page_providers.dart';
 import 'package:mre_quran/features/mushaf/data/svg_page_store.dart';
 import 'package:mre_quran/features/mushaf/domain/mushaf_edition.dart';
 import 'package:mre_quran/features/mushaf/domain/svg_manifest.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/quran_text/domain/ayah_range.dart';
+import 'package:mre_quran/features/tools/domain/tools_feature.dart';
+import 'package:mre_quran/features/tools/presentation/tools_feature_view.dart';
 
 import '../../helpers/ayah_video_app.dart';
 import '../../helpers/quran_fonts.dart';
@@ -183,8 +186,7 @@ void main() {
     await app.until(() => app.exporter.loops.isNotEmpty);
     final opened = app.exporter.loops.length;
     editor.change((d) => d.copyWith(scene: _scene));
-    final share = find.byKey(const ValueKey('videoShare'));
-    await app.until(() => tester.widget<FilledButton>(share).onPressed != null);
+    await _ready(app);
     expect(app.exporter.closed, contains(opened));
     expect(app.exporter.loops, hasLength(opened));
 
@@ -220,15 +222,50 @@ void main() {
         .change((d) => d.copyWith(scene: _scene));
     final share = find.byKey(const ValueKey('videoShare'));
     final failed = find.textContaining('تعذّر تحميل صفحات المصحف');
-    await app.until(() => failed.evaluate().isNotEmpty);
+    await _wait(app, () => failed.evaluate().isNotEmpty);
     expect(failed, findsOneWidget);
     expect(tester.widget<FilledButton>(share).onPressed, isNull);
 
     server.offline = false;
     await tester.tap(find.text('إعادة المحاولة'));
-    await app.until(() => tester.widget<FilledButton>(share).onPressed != null);
+    await _ready(app);
     expect(failed, findsNothing);
     expect(tester.widget<FilledButton>(share).onPressed, isNotNull);
+
+    // Once on the phone the pages need no connection.
+    server.offline = true;
+    final asked = server.requests.length;
+    app.container.invalidate(videoMushafProvider);
+    await tester.pump();
+    await _ready(app);
+    expect(failed, findsNothing);
+    expect(server.requests.length, asked);
+  });
+
+  testWidgets('its own tile in the tools opens on the page', (tester) async {
+    final root = Directory.systemTemp.createTempSync('mushaf_pages');
+    addTearDown(() => root.deleteSync(recursive: true));
+    final app = await pumpAyahVideo(
+      tester,
+      overrides: [_pages(root, FakePageServer())],
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () => ToolsFeature.mushafVideo.open(context),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    final share = find.byKey(const ValueKey('videoShare'));
+    await _wait(app, () => share.evaluate().isNotEmpty);
+    await _ready(app);
+    expect(app.design.scene, isA<MushafScene>());
+    // Gone once it is closed: the next video is over a background again.
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await app.settle();
+    expect(app.container.read(nextVideoSceneProvider), isNull);
   });
 }
 
@@ -279,14 +316,30 @@ Override _pages(Directory root, FakePageServer server) {
   );
 }
 
+/// Waits for the video to be ready to make: each page is read on a thread of
+/// its own, which takes a while.
+Future<void> _ready(AyahVideoHarness app) => _wait(
+  app,
+  () =>
+      app.tester
+          .widget<FilledButton>(find.byKey(const ValueKey('videoShare')))
+          .onPressed !=
+      null,
+);
+
+/// Waits for [done] well past one turn of the harness's waiting.
+Future<void> _wait(AyahVideoHarness app, bool Function() done) async {
+  // Once at least: what was just changed has not been drawn yet.
+  var turns = 0;
+  do {
+    await app.until(done);
+  } while (!done() && ++turns < 6);
+}
+
 /// Makes the video and gives what the phone was asked for.
 Future<VideoJob> _made(AyahVideoHarness app) async {
   final share = find.byKey(const ValueKey('videoShare'));
-  bool ready() => app.tester.widget<FilledButton>(share).onPressed != null;
-  // Each page is read on a thread of its own, which takes a while.
-  for (var i = 0; i < 5 && !ready(); i++) {
-    await app.until(ready);
-  }
+  await _ready(app);
   await app.tester.tap(share);
   for (var i = 0; i < 5 && app.sharer.videos.isEmpty; i++) {
     await app.until(() => app.sharer.videos.isNotEmpty);

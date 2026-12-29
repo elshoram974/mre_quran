@@ -31,6 +31,10 @@ enum ToolsFeature {
   /// Making a video of recited ayahs.
   video(AppFeature.ayahVideo),
 
+  /// The same, opened on the Mushaf's own page: a reciter to share with no
+  /// background behind them.
+  mushafVideo(AppFeature.ayahVideo),
+
   /// The Listen tab: the Quran recited, by surah, ayah or passage.
   listen(AppFeature.listen);
 

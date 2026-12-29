@@ -6520,6 +6520,17 @@ class AppLocalizationsAr extends AppLocalizations {
       'فيديو, ريلز, ستوري, مقطع, تصميم, مشاركة, تلاوة, آيات, مونتاج';
 
   @override
+  String get mushafVideoToolsTitle => 'فيديو المصحف';
+
+  @override
+  String get mushafVideoToolsSubtitle =>
+      'صفحة المصحف بصوت القارئ، جاهزة للمشاركة';
+
+  @override
+  String get mushafVideoToolsKeywords =>
+      'مصحف, فيديو المصحف, قارئ, تلاوة, مشاركة, صفحة, ريلز, ستوري';
+
+  @override
   String get toolsGroupPrayer => 'الصلاة';
 
   @override

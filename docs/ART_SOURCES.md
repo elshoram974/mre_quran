@@ -16,6 +16,7 @@ Drawn for this app in `tool/build_tool_art.py`, which writes them and their Dart
 | `tools/arbaeen.vec` | c7b5f4b2322b69676fcf06ef1595a940e565cb28a53b841b7f6cae9f0e2db736 |
 | `tools/occasions.vec` | 00292ec5d8338c9799253755fbc8bce8d816b8f82b36da0d0cdeed4c9f0a1915 |
 | `tools/video.vec` | 8bf02b9619975384b2a803c39cbb629490bc2532cd6f8403191ed6b10d479b95 |
+| `tools/mushaf.vec` | ca785d69ac7909d18cc6235611f5ea1f66e44fb17a7edfb8934866c1ac75f29f |
 | `adhkar_art/sunrise.vec` | a965309b380feb06a5761e8a31a9812aec6e006c93814e0b47fb58204e0357b1 |
 | `adhkar_art/sunset.vec` | 0278740a8074f0c969e724fd4caef06e0929dcdabf400d4de26b49ad513100b8 |
 | `adhkar_art/sleep.vec` | 94a2ee4661f30bb39a95ab003e7d064887245787d8e0310d3c37d67ebb3bf09d |

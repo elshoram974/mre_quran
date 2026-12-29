@@ -6538,6 +6538,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'video, reel, story, clip, design, share, recitation, ayah, edit';
 
   @override
+  String get mushafVideoToolsTitle => 'Mushaf video';
+
+  @override
+  String get mushafVideoToolsSubtitle =>
+      'The Mushaf\'s page with a reciter, ready to share';
+
+  @override
+  String get mushafVideoToolsKeywords =>
+      'mushaf, video, reciter, recitation, share, page, reel, story';
+
+  @override
   String get toolsGroupPrayer => 'Prayer';
 
   @override
