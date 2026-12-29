@@ -15,6 +15,7 @@ import '../domain/ayah_video.dart';
 import '../domain/video_shape.dart';
 import '../domain/video_text.dart';
 import 'video_colour_picker.dart';
+import 'video_pictures.dart';
 
 /// Writes on the video: the line under the ayahs, and words of the person's
 /// own put anywhere, each with its font, weight, shadow, colour and size.
@@ -120,7 +121,9 @@ class _VideoWritingTabState extends ConsumerState<VideoWritingTab> {
                 label: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 140),
                   child: Text(
-                    one.text.trim().isEmpty
+                    one.picture != null
+                        ? l10n.videoPictureNumber(digits('${i + 1}'))
+                        : one.text.trim().isEmpty
                         ? l10n.videoTextNumber(digits('${i + 1}'))
                         : one.text.trim(),
                     maxLines: 1,
@@ -137,112 +140,135 @@ class _VideoWritingTabState extends ConsumerState<VideoWritingTab> {
                 label: Text(l10n.videoAddText),
                 onPressed: _add,
               ),
+            if (texts.length < VideoText.most)
+              ActionChip(
+                key: const ValueKey('videoPictureAdd'),
+                avatar: const Icon(Icons.add_photo_alternate_outlined),
+                label: Text(l10n.videoAddPicture),
+                onPressed: () async {
+                  final at = await addVideoPicture(context, ref, widget.start);
+                  if (at != null && mounted) widget.onSelected(at);
+                },
+              ),
           ],
         ),
         if (text != null) ...[
           const SizedBox(height: AppTokens.spaceMedium),
-          _Words(
-            // Another field for another text.
-            key: ValueKey('videoTextField-$at-${texts.length}'),
-            text: text.text,
-            onChanged: (words) => _write((t) => t.copyWith(text: words)),
-          ),
-          Text(l10n.videoWritingHint, style: small),
-          const SizedBox(height: AppTokens.spaceMedium),
-          AppSectionHeader(title: l10n.videoFontTitle),
-          Wrap(
-            spacing: AppTokens.spaceSmall,
-            runSpacing: AppTokens.spaceSmall,
-            children: [
-              for (final font in VideoFont.values)
-                if (!font.added ||
-                    (ref.watch(videoSpeedsProvider).value ?? false))
-                  ChoiceChip(
-                    key: ValueKey('videoFont-${font.name}'),
-                    label: Text(
-                      l10n.videoFont(font.name),
-                      style: TextStyle(fontFamily: font.family),
-                    ),
-                    selected: text.font == font,
-                    onSelected: (_) => _write((t) => t.copyWith(font: font)),
-                  ),
-            ],
-          ),
-          const SizedBox(height: AppTokens.spaceSmall),
-          AppSwitchTile(
-            key: const ValueKey('videoBold'),
-            value: text.bold,
-            title: l10n.videoBold,
-            onChanged: (bold) => _write((t) => t.copyWith(bold: bold)),
-          ),
-          const SizedBox(height: AppTokens.spaceSmall),
-          AppSectionHeader(title: l10n.videoShadowTitle),
-          Wrap(
-            spacing: AppTokens.spaceSmall,
-            runSpacing: AppTokens.spaceSmall,
-            children: [
-              for (final shadow in VideoTextShadow.values)
-                ChoiceChip(
-                  key: ValueKey('videoShadow-${shadow.name}'),
-                  label: Text(l10n.videoShadow(shadow.name)),
-                  selected: text.shadow == shadow,
-                  onSelected: (_) => _write((t) => t.copyWith(shadow: shadow)),
-                ),
-            ],
-          ),
-          const SizedBox(height: AppTokens.spaceMedium),
-          AppSectionHeader(title: l10n.videoTextColour),
-          Wrap(
-            spacing: AppTokens.spaceSmall,
-            runSpacing: AppTokens.spaceSmall,
-            children: [
-              for (final (i, colour) in VideoWritingTab.colours.indexed)
-                ChoiceChip(
-                  key: ValueKey('videoTextColour-$i'),
-                  label: _Swatch(colour),
-                  tooltip: l10n.videoColourName(
-                    i < AppPalette.videoInks.length
-                        ? VideoInk.values[i].name
-                        : 'black',
-                  ),
-                  selected: !_mixing && text.colour == colour.toARGB32(),
-                  onSelected: (_) {
-                    setState(() => _mixing = false);
-                    _write((t) => t.copyWith(colour: colour.toARGB32()));
-                  },
-                ),
-              ChoiceChip(
-                key: const ValueKey('videoTextColourOther'),
-                label: Text(l10n.videoBorder(VideoBorder.custom.name)),
-                selected: _mixing || mixed,
-                onSelected: (_) => setState(() => _mixing = true),
-              ),
-            ],
-          ),
-          if (_mixing || mixed)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(
-                top: AppTokens.spaceMedium,
-              ),
-              child: VideoColourPicker(
-                colour: text.colour,
-                onChanged: (colour) =>
-                    _write((t) => t.copyWith(colour: colour)),
-              ),
+          if (text.picture != null)
+            Text(l10n.videoPictureHint, style: small)
+          else ...[
+            _Words(
+              // Another field for another text.
+              key: ValueKey('videoTextField-$at-${texts.length}'),
+              text: text.text,
+              onChanged: (words) => _write((t) => t.copyWith(text: words)),
             ),
+            Text(l10n.videoWritingHint, style: small),
+            const SizedBox(height: AppTokens.spaceMedium),
+            AppSectionHeader(title: l10n.videoFontTitle),
+            Wrap(
+              spacing: AppTokens.spaceSmall,
+              runSpacing: AppTokens.spaceSmall,
+              children: [
+                for (final font in VideoFont.values)
+                  if (!font.added ||
+                      (ref.watch(videoSpeedsProvider).value ?? false))
+                    ChoiceChip(
+                      key: ValueKey('videoFont-${font.name}'),
+                      label: Text(
+                        l10n.videoFont(font.name),
+                        style: TextStyle(fontFamily: font.family),
+                      ),
+                      selected: text.font == font,
+                      onSelected: (_) => _write((t) => t.copyWith(font: font)),
+                    ),
+              ],
+            ),
+            const SizedBox(height: AppTokens.spaceSmall),
+            AppSwitchTile(
+              key: const ValueKey('videoBold'),
+              value: text.bold,
+              title: l10n.videoBold,
+              onChanged: (bold) => _write((t) => t.copyWith(bold: bold)),
+            ),
+            const SizedBox(height: AppTokens.spaceSmall),
+            AppSectionHeader(title: l10n.videoShadowTitle),
+            Wrap(
+              spacing: AppTokens.spaceSmall,
+              runSpacing: AppTokens.spaceSmall,
+              children: [
+                for (final shadow in VideoTextShadow.values)
+                  ChoiceChip(
+                    key: ValueKey('videoShadow-${shadow.name}'),
+                    label: Text(l10n.videoShadow(shadow.name)),
+                    selected: text.shadow == shadow,
+                    onSelected: (_) =>
+                        _write((t) => t.copyWith(shadow: shadow)),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppTokens.spaceMedium),
+            AppSectionHeader(title: l10n.videoTextColour),
+            Wrap(
+              spacing: AppTokens.spaceSmall,
+              runSpacing: AppTokens.spaceSmall,
+              children: [
+                for (final (i, colour) in VideoWritingTab.colours.indexed)
+                  ChoiceChip(
+                    key: ValueKey('videoTextColour-$i'),
+                    label: _Swatch(colour),
+                    tooltip: l10n.videoColourName(
+                      i < AppPalette.videoInks.length
+                          ? VideoInk.values[i].name
+                          : 'black',
+                    ),
+                    selected: !_mixing && text.colour == colour.toARGB32(),
+                    onSelected: (_) {
+                      setState(() => _mixing = false);
+                      _write((t) => t.copyWith(colour: colour.toARGB32()));
+                    },
+                  ),
+                ChoiceChip(
+                  key: const ValueKey('videoTextColourOther'),
+                  label: Text(l10n.videoBorder(VideoBorder.custom.name)),
+                  selected: _mixing || mixed,
+                  onSelected: (_) => setState(() => _mixing = true),
+                ),
+              ],
+            ),
+            if (_mixing || mixed)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  top: AppTokens.spaceMedium,
+                ),
+                child: VideoColourPicker(
+                  colour: text.colour,
+                  onChanged: (colour) =>
+                      _write((t) => t.copyWith(colour: colour)),
+                ),
+              ),
+          ],
           const SizedBox(height: AppTokens.spaceMedium),
           TextSizeSlider(
-            title: l10n.videoTextScale,
+            title: text.picture == null
+                ? l10n.videoTextScale
+                : l10n.videoPictureScale,
             value: text.size,
-            min: VideoText.sizes.$1,
-            max: VideoText.sizes.$2,
+            min: text.sizeRange.$1,
+            max: text.sizeRange.$2,
+            lessIcon: text.picture == null
+                ? Icons.text_decrease
+                : Icons.photo_size_select_small_rounded,
+            moreIcon: text.picture == null
+                ? Icons.text_increase
+                : Icons.photo_size_select_large_rounded,
             formatDigits: digits,
             onChanged: (size) => _write((t) => t.copyWith(size: size)),
             onChangeEnd: (size) => _write((t) => t.copyWith(size: size)),
           ),
           // Also turned by two fingers on the video.
           Text(
-            l10n.videoTextTilt,
+            text.picture == null ? l10n.videoTextTilt : l10n.videoPictureTilt,
             style: Theme.of(context).textTheme.titleSmall,
           ),
           // Never mirrored: a tilt is seen the same in every language.
@@ -260,7 +286,9 @@ class _VideoWritingTabState extends ConsumerState<VideoWritingTab> {
           ),
           // Also by a slider, for one who cannot drag it on the video.
           Text(
-            l10n.videoTextHeight,
+            text.picture == null
+                ? l10n.videoTextHeight
+                : l10n.videoPictureHeight,
             style: Theme.of(context).textTheme.titleSmall,
           ),
           Slider.adaptive(
@@ -274,7 +302,11 @@ class _VideoWritingTabState extends ConsumerState<VideoWritingTab> {
               key: const ValueKey('videoTextRemove'),
               onPressed: _remove,
               icon: const Icon(Icons.delete_outline_rounded),
-              label: Text(l10n.videoTextRemove),
+              label: Text(
+                text.picture == null
+                    ? l10n.videoTextRemove
+                    : l10n.videoPictureRemove,
+              ),
             ),
           ),
         ],

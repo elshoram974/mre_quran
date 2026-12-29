@@ -6489,6 +6489,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get videoSaturation => 'Saturation';
 
   @override
+  String get videoAddPicture => 'Add picture';
+
+  @override
+  String videoPictureNumber(String number) {
+    return 'Picture $number';
+  }
+
+  @override
+  String get videoPictureHint =>
+      'Drag it on the video; pinch or turn it with two fingers. Set when it shows on the timeline.';
+
+  @override
+  String get videoPictureScale => 'Picture size';
+
+  @override
+  String get videoPictureTilt => 'Picture tilt';
+
+  @override
+  String get videoPictureHeight => 'Picture height';
+
+  @override
+  String get videoPictureRemove => 'Remove this picture';
+
+  @override
+  String get timelineStickerShort => 'Sticker';
+
+  @override
   String get videoToolsTitle => 'Ayah video';
 
   @override

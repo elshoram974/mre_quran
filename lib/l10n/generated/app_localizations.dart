@@ -10561,6 +10561,54 @@ abstract class AppLocalizations {
   /// **'Saturation'**
   String get videoSaturation;
 
+  /// No description provided for @videoAddPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Add picture'**
+  String get videoAddPicture;
+
+  /// No description provided for @videoPictureNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture {number}'**
+  String videoPictureNumber(String number);
+
+  /// No description provided for @videoPictureHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag it on the video; pinch or turn it with two fingers. Set when it shows on the timeline.'**
+  String get videoPictureHint;
+
+  /// No description provided for @videoPictureScale.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture size'**
+  String get videoPictureScale;
+
+  /// No description provided for @videoPictureTilt.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture tilt'**
+  String get videoPictureTilt;
+
+  /// No description provided for @videoPictureHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture height'**
+  String get videoPictureHeight;
+
+  /// No description provided for @videoPictureRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this picture'**
+  String get videoPictureRemove;
+
+  /// No description provided for @timelineStickerShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sticker'**
+  String get timelineStickerShort;
+
   /// No description provided for @videoToolsTitle.
   ///
   /// In en, this message translates to:

@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
@@ -24,6 +25,7 @@ import '../domain/video_text.dart';
 import '../domain/video_timeline.dart';
 import 'video_filmstrip.dart';
 import 'video_own_clips.dart';
+import 'video_pictures.dart';
 import 'video_preview.dart';
 import 'video_words.dart';
 
@@ -644,6 +646,18 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
         () => widget.onText(null),
       ),
       tool(
+        'timelineAddPicture',
+        const Icon(Icons.image_outlined),
+        l10n.timelineStickerShort,
+        l10n.videoAddPicture,
+        widget.design.texts.length >= VideoText.most
+            ? null
+            : () async {
+                final at = await addVideoPicture(context, ref, widget.start);
+                if (at != null && mounted) _select(text: at);
+              },
+      ),
+      tool(
         'timelineSpread',
         const Icon(Icons.width_full_outlined),
         l10n.timelineSpreadShort,
@@ -1179,15 +1193,32 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
                         _dragged = dx;
                       },
                       onLongPressEnd: (_) => _kept(total),
-                      child: Text(
-                        text.text,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textScaler: TextScaler.noScaling,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: scheme.onSecondaryContainer,
+                      child: switch (text.picture) {
+                        // Again and again along it, as a film's frames are, so
+                        // it is told apart wherever the strip stands.
+                        final String path => Image.file(
+                          File(path),
+                          height: AppTokens.timelineText,
+                          width: double.infinity,
+                          fit: BoxFit.fitHeight,
+                          alignment: AlignmentDirectional.centerStart,
+                          repeat: ImageRepeat.repeatX,
+                          matchTextDirection: false,
+                          cacheHeight: AppTokens.timelineText.toInt() * 3,
+                          excludeFromSemantics: true,
+                          errorBuilder: (_, _, _) =>
+                              const Icon(Icons.broken_image_outlined),
                         ),
-                      ),
+                        null => Text(
+                          text.text,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textScaler: TextScaler.noScaling,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: scheme.onSecondaryContainer,
+                          ),
+                        ),
+                      },
                     ),
                   ),
                   grip(start: false),

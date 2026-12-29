@@ -39,7 +39,8 @@ typedef VideoCaption = ({
 /// A written text laid out, where it stands, and whether it has a plate.
 typedef _Written = ({
   int index,
-  TextPainter words,
+  TextPainter? words,
+  ui.Image? picture,
   Rect rect,
   bool plate,
   double turn,
@@ -65,9 +66,10 @@ class VideoArt {
     this.captionFamily,
     this.framing = _filling,
     List<VideoText> texts = const [],
+    Map<String, ui.Image> pictures = const {},
   }) {
     _caption = _layCaption(caption);
-    write(texts);
+    write(texts, pictures);
     final style = TextStyle(
       fontFamily: fontFamily,
       fontSize: _size * textScale,
@@ -167,17 +169,71 @@ class VideoArt {
 
   List<_Written> _texts = const [];
 
-  /// Writes [texts] on the video in place of the last.
-  void write(List<VideoText> texts) {
-    if (listEquals(texts, written.value)) return;
+  /// The pictures of the person's own that were read, by their files; this
+  /// drawing's own copies of them.
+  final Map<String, ui.Image> _pictures = {};
+
+  /// Writes [texts] on the video in place of the last. A picture among them is
+  /// drawn once it is in [pictures].
+  void write(
+    List<VideoText> texts, [
+    Map<String, ui.Image> pictures = const {},
+  ]) {
+    var came = false;
+    for (final MapEntry(key: path, value: picture) in pictures.entries) {
+      if (_pictures.containsKey(path)) continue;
+      _pictures[path] = picture.clone();
+      came = true;
+    }
+    if (!came && listEquals(texts, written.value)) return;
     for (final text in _texts) {
-      text.words.dispose();
+      text.words?.dispose();
     }
     _texts = [
       for (final (index, text) in texts.indexed)
-        if (text.text.trim().isNotEmpty) _lay(index, text),
+        if (text.picture case final path?)
+          ?_put(index, text, _pictures[path])
+        else if (!text.isEmpty)
+          _lay(index, text),
     ];
     written.value = List.unmodifiable(texts);
+  }
+
+  /// A picture where it was put; null until it is read.
+  _Written? _put(int index, VideoText text, ui.Image? picture) {
+    if (picture == null) return null;
+    final room = _pictureRoom;
+    var width = room.width * _pictureWidth * text.size;
+    var height = width * picture.height / picture.width;
+    // Whole inside the room, whatever its shape and size.
+    final over = math.max(width / room.width, height / room.height);
+    if (over > 1) {
+      width /= over;
+      height /= over;
+    }
+    return (
+      index: index,
+      words: null,
+      picture: picture,
+      rect: _held(room, text, Size(width, height)),
+      plate: false,
+      turn: text.angle * math.pi / 180,
+    );
+  }
+
+  /// Where something of [size] stands with its middle where [text] was put,
+  /// held whole inside [room].
+  static Rect _held(Rect room, VideoText text, Size size) {
+    double at(double put, double start, double length, double of) =>
+        of >= length
+        ? start + (length - of) / 2
+        : (start + length * put - of / 2).clamp(start, start + length - of);
+    return Rect.fromLTWH(
+      at(text.x, room.left, room.width, size.width),
+      at(text.y, room.top, room.height, size.height),
+      size.width,
+      size.height,
+    );
   }
 
   _Written _lay(int index, VideoText text) {
@@ -222,20 +278,11 @@ class VideoArt {
       fontSize *= .9;
       words = lay();
     }
-    // Where its middle was put, held whole inside the room.
-    double held(double at, double start, double length, double of) =>
-        of >= length
-        ? start + (length - of) / 2
-        : (start + length * at - of / 2).clamp(start, start + length - of);
     return (
       index: index,
       words: words,
-      rect: Rect.fromLTWH(
-        held(text.x, room.left, room.width, words.width),
-        held(text.y, room.top, room.height, words.height),
-        words.width,
-        words.height,
-      ),
+      picture: null,
+      rect: _held(room, text, words.size),
       plate: text.shadow == VideoTextShadow.box,
       turn: text.angle * math.pi / 180,
     );
@@ -289,7 +336,7 @@ class VideoArt {
     final rect = textRect(index, size);
     if (rect == null) return text;
     final scale = size.width / _width;
-    final room = _textRoom;
+    final room = text.picture == null ? _textRoom : _pictureRoom;
     final to = (rect.center + by) / scale;
     return text.copyWith(
       x: (to.dx - room.left) / room.width,
@@ -300,6 +347,21 @@ class VideoArt {
   /// Where written texts are held: the room, short of its edges.
   Rect get _textRoom =>
       _room.outerRect.deflate(framing.border.isFrame ? 6 : 10);
+
+  /// Where pictures are held: as texts, and above the caption, so what the
+  /// video is of and the app's name are never covered.
+  Rect get _pictureRoom {
+    final room = _textRoom;
+    return Rect.fromLTRB(
+      room.left,
+      room.top,
+      room.right,
+      math.min(room.bottom, _captionTop - _below),
+    );
+  }
+
+  /// How wide a picture is as it is first put, of its room.
+  static const double _pictureWidth = .4;
 
   static const double _textSize = 18;
 
@@ -465,10 +527,10 @@ class VideoArt {
         Offset((_width - line.words.width) / 2, line.top),
       );
     }
-    final texts = written.value;
-    for (final (i, text) in _texts.indexed) {
-      // Those written for a while are laid over, not part of what stays.
-      if (!texts[i].timed) _paintText(canvas, text);
+    for (final text in _texts) {
+      // Pictures, and texts written for a while, are laid over, not part of
+      // what stays.
+      if (!_over(text)) _paintText(canvas, text);
     }
   }
 
@@ -496,8 +558,23 @@ class VideoArt {
         Paint()..color = AppPalette.videoShade.withValues(alpha: .55),
       );
     }
-    text.words.paint(canvas, text.rect.topLeft);
+    final picture = text.picture;
+    if (picture != null) {
+      canvas.drawImageRect(
+        picture,
+        Offset.zero & Size(picture.width.toDouble(), picture.height.toDouble()),
+        text.rect,
+        Paint()..filterQuality = FilterQuality.medium,
+      );
+    }
+    text.words?.paint(canvas, text.rect.topLeft);
     canvas.restore();
+  }
+
+  /// Whether [text] is laid over the ayahs.
+  bool _over(_Written text) {
+    final put = written.value[text.index];
+    return put.timed || put.picture != null;
   }
 
   /// When [text], which is timed, is seen.
@@ -514,11 +591,13 @@ class VideoArt {
     );
   }
 
-  /// The [index]th text alone on a clear picture as large as the video.
-  Future<Uint8List> textImage(int index) => _png(
-    Size(_width, _height),
-    (canvas) => _paintText(canvas, _texts[index]),
-  );
+  /// The [index]th of [written] alone on a clear picture as large as the
+  /// video; null when nothing of it is drawn.
+  Future<Uint8List?> textImage(int index) async {
+    final text = _texts.where((text) => text.index == index).firstOrNull;
+    if (text == null) return null;
+    return _png(Size(_width, _height), (canvas) => _paintText(canvas, text));
+  }
 
   /// [image] as it stands behind the words, [view] of it seen, as large as
   /// the video.
@@ -560,10 +639,11 @@ class VideoArt {
       if (nowMs < line.letters.first.atMs) continue;
       _paintLine(canvas, line, nowMs, shown);
     }
-    final texts = written.value;
-    for (final (i, text) in _texts.indexed) {
-      if (!texts[i].timed) continue;
-      final alpha = allTexts ? 1.0 : timeOf(texts[i]).lookAt(nowMs)?.alpha;
+    for (final text in _texts) {
+      if (!_over(text)) continue;
+      final alpha = allTexts
+          ? 1.0
+          : timeOf(written.value[text.index]).lookAt(nowMs)?.alpha;
       if (alpha == null || alpha <= 0) continue;
       if (alpha < 1) canvas.saveLayer(null, _faded(alpha));
       _paintText(canvas, text);
@@ -717,6 +797,7 @@ class VideoArt {
     captionFamily: captionFamily,
     framing: framing,
     texts: written.value,
+    pictures: _pictures,
   );
 
   /// Lets go of what was laid out.
@@ -728,7 +809,10 @@ class VideoArt {
       line.words.dispose();
     }
     for (final text in _texts) {
-      text.words.dispose();
+      text.words?.dispose();
+    }
+    for (final picture in _pictures.values) {
+      picture.dispose();
     }
     written.dispose();
   }

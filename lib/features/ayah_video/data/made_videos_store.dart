@@ -67,30 +67,50 @@ class MadeVideosStore {
     Directory folder,
     AyahVideoDesign design,
   ) async {
-    final scene = design.scene;
-    if (scene is! OwnScene) return design;
     // The same film cut twice is kept once.
     final names = <String, String>{};
-    for (final clip in scene.clips) {
-      if (names.containsKey(clip.path)) continue;
-      final file = clip.path.split(Platform.pathSeparator).last;
-      if (clip.path == '${folder.path}/$file') {
-        names[clip.path] = file;
+    for (final path in _files(design)) {
+      if (names.containsKey(path)) continue;
+      final file = path.split(Platform.pathSeparator).last;
+      if (path == '${folder.path}/$file') {
+        names[path] = file;
         continue;
       }
       final dot = file.lastIndexOf('.');
-      final name =
-          'own-${clip.path.hashCode}${dot < 0 ? '' : file.substring(dot)}';
-      names[clip.path] = name;
+      final name = 'own-${path.hashCode}${dot < 0 ? '' : file.substring(dot)}';
+      names[path] = name;
       final copy = File('${folder.path}/$name');
-      if (!await copy.exists()) await File(clip.path).copy(copy.path);
+      // A picture over the video that is gone is only not shown.
+      if (!await copy.exists() && await File(path).exists()) {
+        await File(path).copy(copy.path);
+      }
     }
-    return design.copyWith(
-      scene: OwnScene([
-        for (final clip in scene.clips) clip.at(names[clip.path]!),
-      ]),
-    );
+    return _named(design, (path) => names[path]!);
   }
+
+  /// Every file of the person's own that [design] shows.
+  static Iterable<String> _files(AyahVideoDesign design) => [
+    if (design.scene case OwnScene(:final clips))
+      for (final clip in clips) clip.path,
+    for (final text in design.texts) ?text.picture,
+  ];
+
+  /// [design] with each of those files at what [name] makes of its path.
+  static AyahVideoDesign _named(
+    AyahVideoDesign design,
+    String Function(String path) name,
+  ) => design.copyWith(
+    scene: switch (design.scene) {
+      OwnScene(:final clips) => OwnScene([
+        for (final clip in clips) clip.at(name(clip.path)),
+      ]),
+      final OfferedScene offered => offered,
+    },
+    texts: [
+      for (final text in design.texts)
+        if (text.picture case final path?) text.at(name(path)) else text,
+    ],
+  );
 
   /// How many drafts are kept; the oldest give way.
   static const int mostDrafts = 10;
@@ -119,13 +139,11 @@ class MadeVideosStore {
       flush: true,
     );
     // What was taken out of it goes.
-    if (kept.scene case final OwnScene own) {
-      final used = {for (final clip in own.clips) clip.path};
-      await for (final file in folder.list()) {
-        final name = file.path.split(Platform.pathSeparator).last;
-        if (name.startsWith('own-') && !used.contains(name)) {
-          await file.delete();
-        }
+    final used = _files(kept).toSet();
+    await for (final file in folder.list()) {
+      final name = file.path.split(Platform.pathSeparator).last;
+      if (name.startsWith('own-') && !used.contains(name)) {
+        await file.delete();
       }
     }
     for (final old in (await drafts()).skip(mostDrafts)) {
@@ -183,14 +201,7 @@ class MadeVideosStore {
       }) {
         var read = AyahVideoDesign.fromJson(design);
         if (read == null) return null;
-        if (read.scene case final OwnScene own) {
-          read = read.copyWith(
-            scene: OwnScene([
-              for (final clip in own.clips)
-                clip.at('${folder.path}/${clip.path}'),
-            ]),
-          );
-        }
+        read = _named(read, (name) => '${folder.path}/$name');
         var bytes = 0;
         await for (final file in folder.list()) {
           if (file is File) bytes += await file.length();

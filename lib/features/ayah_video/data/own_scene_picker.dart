@@ -46,6 +46,19 @@ final ownClipPickerProvider = Provider<Future<PickedClips> Function(int most)>((
   };
 });
 
+/// Lets the person pick one picture to put over the video; null when they
+/// pick none. Tests override it.
+final videoPicturePickerProvider = Provider<Future<String?> Function()>(
+  (ref) => () async {
+    final file = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: _side,
+      maxHeight: _side,
+    );
+    return file?.path;
+  },
+);
+
 /// The longest side a picture is brought down to: enough to fill the video,
 /// and small enough for the phone to draw.
 const double _side = 2560;

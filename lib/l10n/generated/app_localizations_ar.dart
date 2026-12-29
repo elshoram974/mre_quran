@@ -6472,6 +6472,33 @@ class AppLocalizationsAr extends AppLocalizations {
   String get videoSaturation => 'قوة الألوان';
 
   @override
+  String get videoAddPicture => 'أضف صورة';
+
+  @override
+  String videoPictureNumber(String number) {
+    return 'صورة $number';
+  }
+
+  @override
+  String get videoPictureHint =>
+      'اسحبها على الفيديو، وكبّرها أو لفّها بإصبعين. مكانها في الوقت من التايم لاين.';
+
+  @override
+  String get videoPictureScale => 'حجم الصورة';
+
+  @override
+  String get videoPictureTilt => 'ميل الصورة';
+
+  @override
+  String get videoPictureHeight => 'ارتفاع الصورة';
+
+  @override
+  String get videoPictureRemove => 'حذف هذه الصورة';
+
+  @override
+  String get timelineStickerShort => 'ملصق';
+
+  @override
   String get videoToolsTitle => 'فيديو الآيات';
 
   @override

@@ -60,7 +60,8 @@ enum VideoTextShadow {
   box,
 }
 
-/// Words of the person's own, written anywhere on a video.
+/// Words of the person's own, or a picture of theirs ([picture]), put anywhere
+/// on a video.
 @immutable
 class VideoText {
   /// Creates a text.
@@ -76,6 +77,7 @@ class VideoText {
     this.fromMs,
     this.toMs,
     this.angle = 0,
+    this.picture,
   });
 
   /// Reads what [toJson] wrote; null when it is not that.
@@ -98,6 +100,7 @@ class VideoText {
         fromMs: json['from'] as int?,
         toMs: json['to'] as int?,
         angle: (json['angle'] as num?)?.toDouble() ?? 0,
+        picture: json['picture'] as String?,
         font: VideoFont.values.asNameMap()[json['font']] ?? VideoFont.phone,
         shadow:
             VideoTextShadow.values.asNameMap()[json['shadow']] ??
@@ -107,11 +110,24 @@ class VideoText {
     return null;
   }
 
-  /// The most texts on a video, and the most letters in one.
-  static const int most = 5, limit = 120;
+  /// The most texts and pictures on a video, and the most letters in a text.
+  static const int most = 8, limit = 120;
 
   /// The least and most a text is enlarged.
   static const (double, double) sizes = (.6, 3);
+
+  /// The least and most a picture is: it may be brought down further.
+  static const (double, double) pictureSizes = (.3, 2.5);
+
+  /// The least and most this one is enlarged.
+  (double, double) get sizeRange => picture == null ? sizes : pictureSizes;
+
+  /// The picture shown in place of words: its file, and for a saved video its
+  /// name in the video's own folder. Null for words.
+  final String? picture;
+
+  /// Whether there is anything of it to show.
+  bool get isEmpty => picture == null && text.trim().isEmpty;
 
   /// What is written.
   final String text;
@@ -163,6 +179,18 @@ class VideoText {
     fromMs: from,
     toMs: to,
     angle: angle,
+    picture: picture,
+  );
+
+  /// The same picture in the file at [path].
+  VideoText at(String path) => VideoText(
+    x: x,
+    y: y,
+    size: size,
+    fromMs: fromMs,
+    toMs: toMs,
+    angle: angle,
+    picture: path,
   );
 
   /// The same with some of it changed.
@@ -180,7 +208,7 @@ class VideoText {
     text: text ?? this.text,
     x: (x ?? this.x).clamp(0, 1).toDouble(),
     y: (y ?? this.y).clamp(0, 1).toDouble(),
-    size: (size ?? this.size).clamp(sizes.$1, sizes.$2).toDouble(),
+    size: (size ?? this.size).clamp(sizeRange.$1, sizeRange.$2).toDouble(),
     font: font ?? this.font,
     bold: bold ?? this.bold,
     shadow: shadow ?? this.shadow,
@@ -188,6 +216,7 @@ class VideoText {
     fromMs: fromMs,
     toMs: toMs,
     angle: (angle ?? this.angle).clamp(-tilt, tilt).toDouble(),
+    picture: picture,
   );
 
   /// What is kept with a saved video.
@@ -203,6 +232,7 @@ class VideoText {
     'from': ?fromMs,
     'to': ?toMs,
     if (angle != 0) 'angle': angle,
+    'picture': ?picture,
   };
 
   @override
@@ -218,7 +248,8 @@ class VideoText {
       other.colour == colour &&
       other.fromMs == fromMs &&
       other.toMs == toMs &&
-      other.angle == angle;
+      other.angle == angle &&
+      other.picture == picture;
 
   @override
   int get hashCode => Object.hash(
@@ -233,5 +264,6 @@ class VideoText {
     fromMs,
     toMs,
     angle,
+    picture,
   );
 }

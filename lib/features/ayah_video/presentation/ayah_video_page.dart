@@ -37,6 +37,7 @@ import '../domain/ayah_video.dart';
 import '../domain/video_sound.dart';
 import '../domain/video_timeline.dart';
 import 'video_parts_sheet.dart';
+import 'video_pictures.dart';
 import 'video_art.dart';
 import 'video_ayahs_tab.dart';
 import 'video_background_tab.dart';
@@ -113,8 +114,13 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
       design.wordsPlace,
       family,
     );
+    // The person's pictures put over it, as they are read.
+    final pictures = <String, ui.Image>{
+      for (final path in [for (final text in design.texts) ?text.picture])
+        path: ?ref.watch(videoPictureProvider(path)).value,
+    };
     // What is written over it changes without the ayahs being laid out again.
-    if (_artOf == of) return _art!..write(design.texts);
+    if (_artOf == of) return _art!..write(design.texts, pictures);
     // The preview still paints the last one until this frame ends.
     final last = _art;
     if (last != null) {
@@ -132,6 +138,7 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
       captionFamily: family,
       framing: design.framing,
       texts: design.texts,
+      pictures: pictures,
     );
   }
 
@@ -375,7 +382,13 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
         voiceWhole &&
         film.hasValue &&
         !film.isLoading &&
-        sounds != null;
+        sounds != null &&
+        // A video is not made without a picture that is still being read.
+        design.texts.every(
+          (text) =>
+              text.picture == null ||
+              !ref.watch(videoPictureProvider(text.picture!)).isLoading,
+        );
     // By ayahs where there are several, else by what of the recording came.
     final loaded = soFar.got > 0 && soFar.of > 1
         ? soFar.got / soFar.of
@@ -753,16 +766,18 @@ class _ArtPictures implements VideoPictures {
       }
     }
     for (final (i, text) in art.written.value.indexed) {
-      if (!text.timed) continue;
+      if (!text.timed && text.picture == null) continue;
       final time = art.timeOf(text);
       if (time.endMs <= time.startMs) continue;
+      final drawn = await art.textImage(i);
+      if (drawn == null) continue;
       layers.add((
         picture: pictures.length,
         colour: null,
         time: time,
         above: true,
       ));
-      pictures.add(await art.textImage(i));
+      pictures.add(drawn);
     }
     return (pictures: pictures, layers: layers);
   }
