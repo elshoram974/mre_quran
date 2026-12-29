@@ -41,8 +41,8 @@ import 'playlist_words.dart';
 import 'span_download_button.dart';
 
 /// One playlist: its name (a tap renames it) with its menu, how many passages
-/// it has and whether they are all on the phone, big «تشغيل» and «عشوائي»
-/// buttons, how many times to repeat the list, and the passages as rows to
+/// it has and whether they are all on the phone, a big «تشغيل» button beside
+/// the «عشوائي» switch, how many times to repeat the list, and the passages as rows to
 /// play from, to reorder (by dragging the handle, or by the move actions a
 /// screen reader or keyboard offers), to give another reciter and to remove.
 /// The passage being heard is marked, however the playlist was started.
@@ -58,10 +58,11 @@ class PlaylistDetailPage extends ConsumerStatefulWidget {
 }
 
 class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
-  /// From the passage [start]; without one, shuffled, any may lead.
-  void _play({bool shuffle = false, int? start = 0}) => ref
+  /// From the passage [start]; without one, from the start of the order it is
+  /// heard in.
+  void _play({int? start}) => ref
       .read(recitationControllerProvider.notifier)
-      .playPlaylist(widget.playlistId, startEntry: start, shuffle: shuffle);
+      .playPlaylist(widget.playlistId, startEntry: start);
 
   /// The passage at [index]: played from its start, or, being the one heard,
   /// paused and gone on with.
@@ -208,7 +209,6 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
                 child: _Header(
                   playlist: playlist,
                   onFromStart: () => _play(),
-                  onShuffle: () => _play(shuffle: true, start: null),
                   onAdd: () => _addPassage(playlist),
                   onLeaving: () {
                     setState(() => _leaving = true);
@@ -274,14 +274,12 @@ class _Header extends ConsumerWidget {
   const _Header({
     required this.playlist,
     required this.onFromStart,
-    required this.onShuffle,
     required this.onAdd,
     required this.onLeaving,
   });
 
   final Playlist playlist;
   final VoidCallback onFromStart;
-  final VoidCallback onShuffle;
   final VoidCallback onAdd;
   final VoidCallback onLeaving;
 
@@ -296,6 +294,10 @@ class _Header extends ConsumerWidget {
     final playing = status == RecitationStatus.playing;
     final loading = status == RecitationStatus.loading;
     final place = ref.watch(playlistPlaceProvider(playlist.id));
+    final shuffled = ref.watch(playlistShuffleProvider(playlist.id));
+    void toggleShuffle() => ref
+        .read(recitationControllerProvider.notifier)
+        .setPlaylistShuffle(playlist.id, shuffle: !shuffled);
     final big = FilledButton.styleFrom(
       minimumSize: const Size(0, AppTokens.playButton),
     );
@@ -379,12 +381,26 @@ class _Header extends ConsumerWidget {
               // One passage has no order to shuffle.
               if (playlist.entries.length > 1)
                 Expanded(
-                  child: FilledButton.tonalIcon(
-                    key: const ValueKey('playlist-shuffle'),
-                    style: big,
-                    onPressed: onShuffle,
-                    icon: const Icon(Icons.shuffle_rounded),
-                    label: Text(l10n.playlistShuffle),
+                  // A switch: filled and checked while the list is shuffled.
+                  child: MergeSemantics(
+                    child: Semantics(
+                      toggled: shuffled,
+                      child: shuffled
+                          ? FilledButton.icon(
+                              key: const ValueKey('playlist-shuffle'),
+                              style: big,
+                              onPressed: toggleShuffle,
+                              icon: const Icon(Icons.check_rounded),
+                              label: Text(l10n.playlistShuffle),
+                            )
+                          : OutlinedButton.icon(
+                              key: const ValueKey('playlist-shuffle'),
+                              style: big,
+                              onPressed: toggleShuffle,
+                              icon: const Icon(Icons.shuffle_rounded),
+                              label: Text(l10n.playlistShuffle),
+                            ),
+                    ),
                   ),
                 ),
             ],

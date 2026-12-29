@@ -4492,3 +4492,14 @@ The owner's requests.
   second and a half of silence, so two passages are never joined.
 - **Patch:** Dart only; no new icon or bundled asset.
 
+## D-296: Shuffle is a switch kept for each playlist (2026-12-29)
+
+- **Asked (the owner):** shuffle should show as selected while it is on, so it is known to work and can be turned off.
+- **Was** (D-295 too): a button that started the playlist in a random order and left nothing to show for it.
+- **Now:** a switch beside «تشغيل», filled with a check while on. It starts nothing by itself, like the repeat chips.
+  It is kept in the playlist's memory with the repeat (D-267), so «تشغيل», a passage's row, «من البداية» and
+  «continue» all follow it.
+- **While it plays:** the recording being heard goes on. Turned on, its passage comes first and the others after it at
+  random; turned off, the list is as written again, from the same place.
+- **Patch:** Dart only.
+

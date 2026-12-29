@@ -430,28 +430,56 @@ void main() {
       expect(h.state.item!.entryId, isNotNull);
     });
 
-    testWidgets('shuffle starts with another passage than the first, and is '
-        'not offered for one', (tester) async {
-      final two = testPlaylist('a', 'قائمة', [
-        (const AyahRef(2, 255), const AyahRef(2, 255)),
-        (const AyahRef(67, 1), const AyahRef(67, 2)),
-      ]);
-      final h = await pumpPlaylistsApp(
-        tester,
-        playlists: [two],
-        location: '/listen/playlists/a',
-      );
-      // Two passages shuffled can only come out the other way round.
-      await _tap(tester, find.byKey(const ValueKey('playlist-shuffle')));
-      expect(h.state.item!.entryId, 'a-e1');
+    testWidgets(
+      'shuffle is a switch: on, off, and not offered for one passage',
+      (tester) async {
+        final two = testPlaylist('a', 'قائمة', [
+          (const AyahRef(2, 255), const AyahRef(2, 255)),
+          (const AyahRef(67, 1), const AyahRef(67, 2)),
+        ]);
+        final h = await pumpPlaylistsApp(
+          tester,
+          playlists: [two],
+          location: '/listen/playlists/a',
+        );
+        final button = find.byKey(const ValueKey('playlist-shuffle'));
+        Finder shown(IconData icon) =>
+            find.descendant(of: button, matching: find.byIcon(icon));
+        expect(shown(Icons.shuffle_rounded), findsOneWidget);
+        expect(
+          tester.getSemantics(button),
+          isSemantics(hasToggledState: true, isToggled: false),
+        );
 
-      await h.container
-          .read(playlistsProvider.notifier)
-          .removeEntry('a', 'a-e1');
-      await settlePlaylists(tester);
-      expect(find.byKey(const ValueKey('playlist-shuffle')), findsNothing);
-      expect(find.byKey(const ValueKey('playlist-play')), findsOneWidget);
-    });
+        // On: it stays chosen, and nothing starts by itself.
+        await _tap(tester, button);
+        expect(shown(Icons.check_rounded), findsOneWidget);
+        expect(
+          tester.getSemantics(button),
+          isSemantics(hasToggledState: true, isToggled: true),
+        );
+        expect(h.state.queue.isEmpty, isTrue);
+
+        // Two passages shuffled can only come out the other way round.
+        await _tap(tester, find.byKey(const ValueKey('playlist-play')));
+        expect(h.state.item!.entryId, 'a-e1');
+
+        // Off again while it plays: the same recording goes on.
+        final loads = h.engine.setCalls.length;
+        await _tap(tester, button);
+        expect(shown(Icons.shuffle_rounded), findsOneWidget);
+        expect(h.state.item!.entryId, 'a-e1');
+        expect(h.state.queue.items.first.entryId, 'a-e0');
+        expect(h.engine.setCalls, hasLength(loads));
+
+        await h.container
+            .read(playlistsProvider.notifier)
+            .removeEntry('a', 'a-e1');
+        await settlePlaylists(tester);
+        expect(button, findsNothing);
+        expect(find.byKey(const ValueKey('playlist-play')), findsOneWidget);
+      },
+    );
 
     testWidgets('a tap on a row plays from that entry', (tester) async {
       final h = await pumpPlaylistsApp(

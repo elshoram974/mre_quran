@@ -36,6 +36,13 @@ final playlistRepeatProvider = Provider.family<int, String>(
   ),
 );
 
+/// Whether the passages of the playlist with this id are shuffled.
+final playlistShuffleProvider = Provider.family<bool, String>(
+  (ref, id) => ref.watch(
+    playlistMemoriesProvider.select((all) => all.value?[id]?.shuffle ?? false),
+  ),
+);
+
 /// Holds the memories and keeps them on the device. A memory that cannot be
 /// kept costs only itself: nothing here throws.
 class PlaylistMemories extends AsyncNotifier<Map<String, PlaylistMemory>> {
@@ -61,6 +68,10 @@ class PlaylistMemories extends AsyncNotifier<Map<String, PlaylistMemory>> {
   /// Remembers to play the playlist [id] [repeat] times over.
   Future<void> setRepeat(String id, int repeat) =>
       _change(id, (memory) => memory.times(repeat));
+
+  /// Remembers whether the playlist [id] is played shuffled.
+  Future<void> setShuffle(String id, {required bool shuffle}) =>
+      _change(id, (memory) => memory.shuffled(shuffle));
 
   /// Forgets the playlist [id], which is gone.
   Future<void> forget(String id) => _change(id, (_) => const PlaylistMemory());

@@ -2716,6 +2716,69 @@ void main() {
       expect(current().queue.items.last.entryId, 'e1');
     });
 
+    List<String> order() {
+      final entries = <String>[];
+      for (final item in current().queue.items) {
+        if (entries.isEmpty || entries.last != item.entryId) {
+          entries.add(item.entryId!);
+        }
+      }
+      return entries;
+    }
+
+    test('shuffle turned on while it plays puts the others after what is '
+        'heard, and off puts them back', () async {
+      build(playlists: [playlist()], random: Random(1));
+      await controller().playPlaylist('p1', startEntry: 1);
+      await _pump();
+      expect(current().index, 2);
+      final loads = engine.setCalls.length;
+
+      await controller().setPlaylistShuffle('p1', shuffle: true);
+      await _pump();
+      expect(order().first, 'e2');
+      expect(order().toSet(), {'e1', 'e2', 'e3'});
+      expect(order(), isNot(['e1', 'e2', 'e3']));
+      expect(current().index, 0);
+      expect(current().item!.ayahRef, const AyahRef(113, 1));
+      expect(engine.setCalls, hasLength(loads), reason: 'nothing reloaded');
+
+      // What follows is what the new order says: past the basmala and on.
+      engine
+        ..stepTo(1)
+        ..stepTo(2);
+      await _pump();
+      expect(current().item!.ayahRef, const AyahRef(113, 2));
+
+      await controller().setPlaylistShuffle('p1', shuffle: false);
+      await _pump();
+      expect(order(), ['e1', 'e2', 'e3']);
+      expect(current().index, 3);
+      expect(current().item!.ayahRef, const AyahRef(113, 2));
+    });
+
+    test('shuffle is kept for the playlist, resumed too', () async {
+      build(playlists: [playlist()], random: Random(1));
+      await controller().setPlaylistShuffle('p1', shuffle: true);
+      await _pump();
+      expect(current().queue.isEmpty, isTrue, reason: 'nothing was playing');
+
+      await controller().playPlaylist('p1', startEntry: 1);
+      await _pump();
+      expect(order().first, 'e2');
+      await controller().next();
+      await _pump();
+      final left = current().item!;
+      await controller().stop();
+      await _pump();
+
+      await controller().resumePlaylist('p1');
+      await _pump();
+      expect(current().item!.ayahRef, left.ayahRef);
+      expect(order().first, left.entryId);
+      expect(container.read(playlistShuffleProvider('p1')), isTrue);
+    });
+
     test('an empty or missing playlist does nothing', () async {
       build(playlists: [playlist(entries: const <PlaylistEntry>[])]);
       await controller().playPlaylist('p1');

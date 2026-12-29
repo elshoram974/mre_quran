@@ -294,6 +294,7 @@ void main() {
   test('a memory is read back, and what is damaged is dropped', () {
     const memory = PlaylistMemory(
       repeat: 0,
+      shuffle: true,
       place: LastPlayed(
         reciterId: 'alafasy',
         kind: LastPlayedKind.ayahRange,

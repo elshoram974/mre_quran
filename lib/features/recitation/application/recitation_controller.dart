@@ -453,6 +453,10 @@ class _Slot {
   /// follow what was heard (D-295). No part of the item's time.
   final bool istiadha;
 
+  /// The same place of the item now at [index] of the queue.
+  _Slot movedTo(int index) =>
+      _Slot(index, round, basmala: basmala, istiadha: istiadha, lap: lap);
+
   /// Whether going from this place to [other] goes on within one item, from
   /// its isti'adha or basmala to its ayah or back, rather than starting
   /// something again.
@@ -819,8 +823,9 @@ class RecitationController extends Notifier<RecitationState>
   /// Plays the playlist [playlistId] as one gapless queue named after it:
   /// its entries in order, each entry with its own reciter or the current
   /// one. [startEntry] (an index into its entries; null for none) starts at
-  /// that entry. With [shuffle] the entries are put in random order once; the
-  /// start entry, only when one is given, leads. [repeat] is the queue repeat
+  /// that entry. With [shuffle] the entries are put in random order once, as
+  /// remembered for this playlist when null; the start entry, only when one is
+  /// given, leads. [repeat] is the queue repeat
   /// (1 once, 2 to 99, 0 without end), the one remembered for this playlist
   /// when null.
   /// A missing or empty playlist does nothing. The queue is a snapshot:
@@ -828,7 +833,7 @@ class RecitationController extends Notifier<RecitationState>
   Future<void> playPlaylist(
     String playlistId, {
     int? startEntry,
-    bool shuffle = false,
+    bool? shuffle,
     int? repeat,
   }) {
     String? startId;
@@ -844,7 +849,7 @@ class RecitationController extends Notifier<RecitationState>
         return _playlistQueue(
           playlist,
           metadata,
-          shuffle: shuffle,
+          shuffle: shuffle ?? await _isShuffled(playlist.id),
           first: first,
         );
       },
@@ -972,9 +977,13 @@ class RecitationController extends Notifier<RecitationState>
       if (playlist == null || playlist.entries.isEmpty) return null;
       final saved0 = saved.entryId;
       if (saved0 == null) return null;
+      final at = playlist.entries.indexWhere((e) => e.id == saved0);
       final queue = _playlistQueue(
         playlist,
         metadata,
+        // Shuffled, what was being heard leads and the rest follow it.
+        shuffle: await _isShuffled(playlist.id),
+        first: at < 0 ? null : at,
         fallback: sameVoice ? RecitersCatalogue.byId(saved.reciterId) : null,
       );
       final index = queue.items.indexWhere(
@@ -1940,6 +1949,75 @@ class RecitationController extends Notifier<RecitationState>
       );
     }
     await _rebuildAhead();
+  }
+
+  /// Turns the shuffle of the playlist [playlistId] on or off, and keeps the
+  /// choice for it. While it plays, what is being heard goes on and only what
+  /// comes around it is put in the new order (D-296).
+  Future<void> setPlaylistShuffle(
+    String playlistId, {
+    required bool shuffle,
+  }) async {
+    await ref
+        .read(playlistMemoriesProvider.notifier)
+        .setShuffle(playlistId, shuffle: shuffle);
+    final playlist = await _playlistById(playlistId);
+    if (_disposed || playlist == null) return;
+    await _reorder(playlist, shuffle: shuffle);
+  }
+
+  Future<bool> _isShuffled(String playlistId) async =>
+      (await ref.read(playlistMemoriesProvider.notifier).of(playlistId))
+          .shuffle;
+
+  /// Puts the queue of [playlist], when that is what is queued, in its written
+  /// order, or with [shuffle] the passage being heard first and the others at
+  /// random after it.
+  Future<void> _reorder(Playlist playlist, {required bool shuffle}) async {
+    final queue = state.queue;
+    final current = state.item;
+    if (current == null || queue.playlistId != playlist.id) return;
+    final passages = <String?, List<RecitationItem>>{};
+    for (final item in queue.items) {
+      (passages[item.entryId] ??= <RecitationItem>[]).add(item);
+    }
+    // As the list is written; one taken away meanwhile is heard last.
+    final written = <String?>[
+      for (final entry in playlist.entries)
+        if (passages.containsKey(entry.id)) entry.id,
+    ];
+    written.addAll([
+      for (final id in passages.keys)
+        if (!written.contains(id)) id,
+    ]);
+    var order = written;
+    if (shuffle) {
+      final others = [
+        for (final id in written)
+          if (id != current.entryId) id,
+      ]..shuffle(ref.read(playlistShuffleRandomProvider));
+      order = <String?>[current.entryId, ...others];
+      if (others.length > 1 && listEquals(order, written)) {
+        order = <String?>[current.entryId, ...others.skip(1), others.first];
+      }
+    }
+    final items = <RecitationItem>[for (final id in order) ...passages[id]!];
+    if (listEquals(items, queue.items)) return;
+    final from = state.index;
+    final index = items.indexOf(current);
+    state = state.copyWith(queue: queue.withItems(items), index: index);
+    _rebuildTimeline();
+    unawaited(_keepSeparators());
+    // Still loading: it is loaded again, at its new place.
+    if (_busy) {
+      await _startAt(_first(index), ++_generation, autoplay: !_paused);
+      return;
+    }
+    for (var i = 0; i <= _slot && i < _slots.length; i++) {
+      if (_slots[i].item == from) _slots[i] = _slots[i].movedTo(index);
+    }
+    await _rebuildAhead();
+    _publishItem();
   }
 
   /// Runs the changes to the engine's playlist one after the other, so a

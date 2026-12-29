@@ -44,6 +44,7 @@ class LocalPlaylistMemoryRepository implements PlaylistMemoryRepository {
         for (final MapEntry(:key, :value) in memories.entries)
           key: <String, Object?>{
             'repeat': value.repeat,
+            if (value.shuffle) 'shuffle': true,
             if (value.place case final place?)
               'place': LocalLastPlayedRepository.toJson(place),
           },
@@ -61,6 +62,7 @@ class LocalPlaylistMemoryRepository implements PlaylistMemoryRepository {
         final place = LocalLastPlayedRepository.fromJson(value['place']);
         out[key] = PlaylistMemory(
           repeat: repeat is int && repeat >= 0 && repeat <= 99 ? repeat : 1,
+          shuffle: value['shuffle'] == true,
           place: place?.playlistId == key ? place : null,
         );
       }
