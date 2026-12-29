@@ -12,6 +12,7 @@ import '../../../core/diagnostics/app_logger.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/time/clock_text.dart';
 import '../../../core/widgets/app_late.dart';
 import '../../recitation/application/recitation_controller.dart';
 import '../../recitation/application/recitation_providers.dart';
@@ -678,18 +679,51 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
                 valueListenable: _now,
                 builder: (context, now, _) {
                   final total = art?.timeline.totalMs.toDouble() ?? 1;
-                  return Semantics(
-                    label: l10n.videoPlay,
-                    child: SliderTheme(
-                      data: theme.sliderTheme.copyWith(
-                        trackHeight: AppTokens.barProgressHeight,
-                      ),
-                      child: Slider(
-                        value: (_begun ? now : 0).clamp(0, total).toDouble(),
-                        max: total,
-                        onChanged: ready ? _seek : null,
-                      ),
+                  final at = (_begun ? now : 0).clamp(0, total).toDouble();
+                  final length = Duration(
+                    milliseconds: art?.timeline.totalMs ?? 0,
+                  );
+                  // As wide as the longest it will read, so the slider does
+                  // not move under a finger.
+                  Widget time(Key key, Duration value) => Text(
+                    key: key,
+                    ref.watch(displayDigitsFormatterProvider)(
+                      clockText(value, widest: length),
                     ),
+                    maxLines: 1,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  );
+                  return Row(
+                    children: [
+                      if (art != null)
+                        time(
+                          const ValueKey('videoAt'),
+                          Duration(milliseconds: at.toInt()),
+                        ),
+                      Expanded(
+                        child: Semantics(
+                          label: l10n.videoPlay,
+                          child: SliderTheme(
+                            data: theme.sliderTheme.copyWith(
+                              trackHeight: AppTokens.barProgressHeight,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppTokens.spaceMedium,
+                              ),
+                            ),
+                            child: Slider(
+                              value: at,
+                              max: total,
+                              onChanged: ready ? _seek : null,
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (art != null)
+                        time(const ValueKey('videoLength'), length),
+                    ],
                   );
                 },
               ),

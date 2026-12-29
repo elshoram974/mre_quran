@@ -262,7 +262,8 @@ abstract final class AppTokens {
 
   /// The tracks of the video's timeline: its ruler, its clips, a text or the
   /// ayahs, the end of a block that is taken, and the mark between clips.
-  static const double timelineRuler = 18;
+  static const double timelineRuler = 26;
+  static const double timelineTick = 7;
   static const double timelineClips = 56;
   static const double timelineText = 30;
   static const double timelineHandle = 22;

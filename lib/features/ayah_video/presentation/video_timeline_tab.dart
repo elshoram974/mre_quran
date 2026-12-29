@@ -756,6 +756,7 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
 
   Widget _ruler(int total) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     // Far enough apart to be read.
     final every = [
       1,
@@ -767,6 +768,15 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
       120,
       300,
     ].firstWhere((s) => s * _pps >= 48, orElse: () => 600);
+    // The shorter marks between two times: whole seconds, or whole parts.
+    final parts = switch (every) {
+      1 || 2 => 4,
+      5 => 5,
+      10 => 5,
+      30 => 6,
+      _ => every ~/ 60 > 1 ? every ~/ 60 : 6,
+    };
+    final rtl = Directionality.of(context) == TextDirection.rtl;
     return SizedBox(
       height: AppTokens.timelineRuler,
       child: ListView.builder(
@@ -774,14 +784,26 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
         physics: const NeverScrollableScrollPhysics(),
         itemExtent: every * _pps,
         itemCount: total ~/ (every * 1000) + 1,
-        itemBuilder: (context, i) => Text(
-          videoClock(ref, Duration(seconds: i * every)),
-          maxLines: 1,
-          overflow: TextOverflow.clip,
-          softWrap: false,
-          textScaler: TextScaler.noScaling,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+        itemBuilder: (context, i) => CustomPaint(
+          painter: _Ticks(
+            parts: parts,
+            apart: every * _pps / parts,
+            // None past the end of the video.
+            until: (total / 1000 - i * every) * _pps,
+            rtl: rtl,
+            major: scheme.onSurfaceVariant,
+            minor: scheme.outlineVariant,
+          ),
+          child: Text(
+            videoClock(ref, Duration(seconds: i * every)),
+            maxLines: 1,
+            overflow: TextOverflow.clip,
+            softWrap: false,
+            textAlign: TextAlign.start,
+            textScaler: TextScaler.noScaling,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
           ),
         ),
       ),
@@ -1304,4 +1326,51 @@ class _TransitionSheet extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The marks of a stretch of the ruler, from its start: a tall one at the time
+/// written over it, shorter ones between it and the next.
+class _Ticks extends CustomPainter {
+  const _Ticks({
+    required this.parts,
+    required this.apart,
+    required this.until,
+    required this.rtl,
+    required this.major,
+    required this.minor,
+  });
+
+  final int parts;
+  final double apart;
+  final double until;
+  final bool rtl;
+  final Color major;
+  final Color minor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (var i = 0; i < parts; i++) {
+      final from = i * apart;
+      if (from > until + .5) break;
+      // Time runs the way the language reads, as the strip does.
+      final x = rtl ? size.width - from : from;
+      final tall = i == 0 ? AppTokens.timelineTick : AppTokens.timelineTick / 2;
+      canvas.drawLine(
+        Offset(x, size.height - tall),
+        Offset(x, size.height),
+        Paint()
+          ..color = i == 0 ? major : minor
+          ..strokeWidth = 1,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Ticks old) =>
+      old.parts != parts ||
+      old.apart != apart ||
+      old.until != until ||
+      old.rtl != rtl ||
+      old.major != major ||
+      old.minor != minor;
 }
