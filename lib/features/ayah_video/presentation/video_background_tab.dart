@@ -391,7 +391,7 @@ class _Backgrounds extends ConsumerWidget {
               onPressed: () {
                 final router = GoRouter.of(context);
                 Navigator.of(context).pop();
-                unawaited(router.push(AppRoute.recitationStorage.path));
+                unawaited(router.push(AppRoute.recitationStorageVideos.path));
               },
               icon: const Icon(Icons.folder_open_outlined),
               label: Text(context.l10n.recStorageLink),

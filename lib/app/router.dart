@@ -10,6 +10,7 @@ import '../core/theme/app_tokens.dart';
 import '../core/widgets/app_pin_map.dart';
 import '../features/ayah_video/application/video_editor.dart';
 import '../features/ayah_video/presentation/ayah_video_page.dart';
+import '../features/ayah_video/presentation/saved_videos_page.dart';
 import '../features/ayah_video/presentation/video_viewer_page.dart';
 import '../features/quran_text/domain/ayah_range.dart';
 import '../features/mushaf/domain/mushaf_edition.dart';
@@ -60,6 +61,7 @@ import '../features/mosques/presentation/mosque_map_page.dart';
 import '../features/mosques/presentation/mosques_page.dart';
 import '../features/quran_index/presentation/quran_index_page.dart';
 import '../features/quran_text/presentation/quran_search_page.dart';
+import '../features/recitation/presentation/recitation_listened_page.dart';
 import '../features/recitation/presentation/recitation_storage_page.dart';
 import '../features/quran_text/presentation/tafsir_downloads_page.dart';
 import '../features/settings/presentation/offline_hub_page.dart';
@@ -397,6 +399,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoute.recitationStorage.path,
         pageBuilder: (context, state) =>
             _page(context, state, const RecitationStoragePage()),
+      ),
+      GoRoute(
+        path: AppRoute.recitationStorageListened.path,
+        pageBuilder: (context, state) =>
+            _page(context, state, const RecitationListenedPage()),
+      ),
+      GoRoute(
+        path: AppRoute.recitationStorageVideos.path,
+        pageBuilder: (context, state) =>
+            _page(context, state, const SavedVideosPage()),
       ),
       GoRoute(
         path: AppRoute.settingsPrivacy.path,
@@ -818,6 +830,12 @@ enum AppRoute {
   settingsTafsirDownloads('/settings/downloads/tafsir'),
   settingsOffline('/settings/offline'),
   recitationStorage('/settings/recitation-storage'),
+
+  /// What was only listened to and is kept.
+  recitationStorageListened('/settings/recitation-storage/listened'),
+
+  /// The videos made and the backgrounds downloaded.
+  recitationStorageVideos('/settings/recitation-storage/videos'),
   settingsPrivacy('/settings/privacy'),
   privacyPolicy('/settings/privacy/policy'),
   licences('/licences'),

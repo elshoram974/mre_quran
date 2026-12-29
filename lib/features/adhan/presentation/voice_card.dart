@@ -10,6 +10,7 @@ import '../../settings/application/digits_provider.dart';
 import '../application/adhan_providers.dart';
 import '../data/voice_store.dart';
 import '../domain/adhan_voice.dart';
+import 'voice_delete.dart';
 import 'voice_info_sheet.dart';
 
 /// One voice: its name and place, listen, and download or use.
@@ -155,7 +156,8 @@ class VoiceCard extends ConsumerWidget {
         ),
       if (!voice.builtIn)
         TextButton(
-          onPressed: () => notifier.delete(voice),
+          onPressed: () =>
+              confirmVoiceDelete(context, () => notifier.delete(voice)),
           child: Text(l10n.adhanDelete),
         ),
     ],

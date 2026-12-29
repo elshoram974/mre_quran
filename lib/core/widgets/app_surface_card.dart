@@ -19,6 +19,7 @@ class AppSurfaceCard extends StatelessWidget {
     this.padding = EdgeInsetsDirectional.zero,
     this.highlighted = false,
     this.onTap,
+    this.onLongPress,
   });
 
   /// Card content.
@@ -32,6 +33,9 @@ class AppSurfaceCard extends StatelessWidget {
 
   /// Called on tap; null makes the card inert.
   final VoidCallback? onTap;
+
+  /// Called on a long press of a tappable card.
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +66,12 @@ class AppSurfaceCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: onTap == null
             ? content
-            : InkWell(borderRadius: radius, onTap: onTap, child: content),
+            : InkWell(
+                borderRadius: radius,
+                onTap: onTap,
+                onLongPress: onLongPress,
+                child: content,
+              ),
       ),
     );
     return onTap == null ? card : PressScale(child: card);

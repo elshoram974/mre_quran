@@ -1228,6 +1228,8 @@
   },
   "adhanCancel": "Cancel",
   "adhanDelete": "Delete download",
+  "adhanDeleteTitle": "Delete this sound?",
+  "adhanDeleteMessage": "It is removed from your phone.",
   "adhanUse": "Use this voice",
   "adhanInUse": "In use",
   "adhanBuiltIn": "Built in",
@@ -3712,17 +3714,6 @@
   "recStorageTileSubtitle": "What is saved on your phone and the space it takes",
   "recStorageLink": "Storage",
   "recStorageTotalLabel": "Space used by recitation",
-  "recStorageSurahSaved": "{saved} of {total} ayahs",
-  "@recStorageSurahSaved": {
-    "placeholders": {
-      "saved": {
-        "type": "String"
-      },
-      "total": {
-        "type": "String"
-      }
-    }
-  },
   "recStorageKb": "{n} KB",
   "@recStorageKb": {
     "placeholders": {
@@ -3792,21 +3783,8 @@
       }
     }
   },
-  "recStorageLastUsed": "Last listened: {when}",
-  "@recStorageLastUsed": {
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "recStorageNowPlaying": "Playing now",
   "basmalaName": "Basmala",
-  "recStorageBasmalaNote": "Removed only with the whole reciter",
-  "recStorageRecordings": "{count, plural, =1{1 surah recording} other{{formatted} surah recordings}}",
-  "@recStorageRecordings": {"placeholders": {"count": {"type": "int"}, "formatted": {"type": "String"}}},
   "recStorageSurahWhole": "The whole surah, one recording",
-  "recStorageOtherReading": "Other",
   "recStorageEmptyTitle": "No recitation saved yet",
   "recStorageEmptyMessage": "Each ayah is saved automatically when you listen to it.",
   "recStorageError": "Could not read what is saved",
@@ -3859,37 +3837,22 @@
   },
   "recStorageCleanNothing": "Nothing old to remove",
   "recStorageDangerTitle": "Delete",
+  "recStorageDownloaded": "{size} · what you downloaded",
+  "@recStorageDownloaded": {"placeholders": {"size": {"type": "String"}}},
+  "recStorageVideos": "{size} · videos and their backgrounds",
+  "@recStorageVideos": {"placeholders": {"size": {"type": "String"}}},
+  "recStorageCleanAsk": "Delete the old ones?",
+  "recStorageLimitAsk": "Lower the limit?",
+  "recStorageLimitAskMessage": "What is kept takes {size}, more than the new limit: the oldest is deleted.",
+  "@recStorageLimitAskMessage": {"placeholders": {"size": {"type": "String"}}},
+  "recListenedSurahs": "Kept surahs",
+  "videosEmptyTitle": "No videos yet",
   "recStorageDeleteAll": "Delete all saved recitation",
   "recStorageDeleteAllTitle": "Delete all saved recitation?",
-  "recStorageDeleteAllMessage": "{size} will be freed. Ayahs are saved again as you listen.",
+  "recStorageDeleteAllMessage": "{size} will be freed, your downloads included. Ayahs are saved again as you listen.",
   "@recStorageDeleteAllMessage": {
     "placeholders": {
       "size": {
-        "type": "String"
-      }
-    }
-  },
-  "recStorageDeleteReciter": "Delete this reciter's recitation",
-  "recStorageDeleteReciterTitle": "Delete the recitation of {name}?",
-  "@recStorageDeleteReciterTitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "recStorageDeleteReciterMessage": "{size} will be freed.",
-  "@recStorageDeleteReciterMessage": {
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "recStorageDeleteSurahTitle": "Delete {name}?",
-  "@recStorageDeleteSurahTitle": {
-    "placeholders": {
-      "name": {
         "type": "String"
       }
     }
@@ -3898,14 +3861,6 @@
   "@recStorageDeleteSurahMessage": {
     "placeholders": {
       "size": {
-        "type": "String"
-      }
-    }
-  },
-  "recStorageDeleteSurahTooltip": "Delete {name}",
-  "@recStorageDeleteSurahTooltip": {
-    "placeholders": {
-      "name": {
         "type": "String"
       }
     }
@@ -3921,7 +3876,6 @@
     }
   },
   "recStorageDeleteFailed": "Could not delete",
-  "recStorageReciterSheetHint": "Surahs saved for this reciter",
   "playlistAddAction": "Add",
   "playlistAddedCount": "Added ✓ ({count})",
   "@playlistAddedCount": {
@@ -3947,6 +3901,9 @@
       }
     }
   },
+  "selectAll": "Select all",
+  "deletePickedTitle": "Delete the selected ({count})?",
+  "@deletePickedTitle": {"placeholders": {"count": {"type": "String"}}},
   "playlistSelect": "Select",
   "playlistAddCurrentTitle": "Add what is playing",
   "playlistCurrentSurah": "The current surah",
@@ -4041,7 +3998,6 @@
   "tafsirNoticeTitle": "Downloading the tafsir",
   "fileNoticeFailedTitle": "The download stopped",
   "dlBackgroundNote": "Downloads go on when you leave the app. If the app is force-closed, they carry on when you open it again.",
-  "dlStorageHint": "What you downloaded, and its progress",
   "dlVoiceTitle": "Change the reciter to {name}?",
   "@dlVoiceTitle": {"placeholders": {"name": {"type": "String"}}},
   "dlVoiceMessage": "The voice will change. These ayahs are not downloaded in this voice, so they need the internet (about {size}).",
@@ -4492,8 +4448,6 @@
   "videoBackgroundsSaved": "Video backgrounds",
   "videoBackgroundsHint": "{size} · can be downloaded again",
   "@videoBackgroundsHint": {"placeholders": {"size": {"type": "String"}}},
-  "videoBackgroundsDelete": "Delete downloaded backgrounds",
-  "videoBackgroundsDeleteTitle": "Delete downloaded backgrounds?",
   "videoBackgroundsDeleteMessage": "The backgrounds that come with the app stay, and your videos are not affected.",
   "videoSection": "{section, select, majesty{Majesty} sea{Sea} sky{Sky and clouds} night{Night and lightning} mountains{Mountains} water{Falls and rivers} forest{Forests} flowers{Flowers} fields{Fields} snow{Snow} other{}}",
   "@videoSection": {"placeholders": {"section": {"type": "String"}}},

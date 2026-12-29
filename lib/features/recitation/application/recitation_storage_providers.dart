@@ -12,6 +12,7 @@ import '../data/ayah_clip_url.dart';
 import '../data/heard_audio.dart';
 import '../data/heard_surahs.dart';
 import '../data/reciters_catalogue.dart';
+import '../domain/ayah_clip.dart';
 import '../domain/reciter.dart';
 import 'downloads_providers.dart';
 import 'listen_providers.dart';
@@ -21,84 +22,6 @@ import 'recitation_providers.dart';
 export '../data/heard_surahs.dart' show HeardSurah;
 
 /// The reading shown for reciters that the catalogue does not know (an old
-/// download of a reciter since removed).
-const String unknownReadingId = 'unknown';
-
-/// What the phone keeps of one reciter.
-class ReciterStorage {
-  /// Creates the summary.
-  const ReciterStorage({required this.stored, required this.readingId});
-
-  /// The files, size and last use.
-  final StoredReciter stored;
-
-  /// The reading (`Qiraa.id`) the reciter recites, or [unknownReadingId].
-  final String readingId;
-
-  /// The reciter's id.
-  String get reciterId => stored.reciterId;
-}
-
-/// Everything the phone keeps for recitation, by reading and reciter.
-class RecitationStorage {
-  /// Creates the summary; [reciters] are sorted by size, biggest first.
-  const RecitationStorage(this.reciters);
-
-  /// Every reciter with something saved.
-  final List<ReciterStorage> reciters;
-
-  /// The size of everything.
-  int get totalBytes =>
-      reciters.fold(0, (sum, reciter) => sum + reciter.stored.bytes);
-
-  /// The number of ayah files of everything.
-  int get totalFiles =>
-      reciters.fold(0, (sum, reciter) => sum + reciter.stored.files);
-
-  /// Whether nothing is saved.
-  bool get isEmpty => reciters.isEmpty;
-
-  /// The readings that have something saved, biggest first.
-  List<String> get readingIds {
-    final bytes = <String, int>{};
-    for (final reciter in reciters) {
-      bytes.update(
-        reciter.readingId,
-        (sum) => sum + reciter.stored.bytes,
-        ifAbsent: () => reciter.stored.bytes,
-      );
-    }
-    return bytes.keys.toList()..sort((a, b) => bytes[b]!.compareTo(bytes[a]!));
-  }
-
-  /// The size saved for [readingId].
-  int bytesOfReading(String readingId) => reciters
-      .where((reciter) => reciter.readingId == readingId)
-      .fold(0, (sum, reciter) => sum + reciter.stored.bytes);
-
-  /// The reciters of [readingId], biggest first.
-  List<ReciterStorage> ofReading(String readingId) =>
-      reciters.where((reciter) => reciter.readingId == readingId).toList();
-}
-
-/// What the phone keeps, read from the store. Refreshed after each delete.
-final recitationStorageProvider = FutureProvider.autoDispose<RecitationStorage>(
-  (ref) async {
-    ref.watch(savedRevisionProvider);
-    final stored = await ref.watch(ayahAudioStoreProvider).reciters();
-    final list = [
-      for (final item in stored)
-        ReciterStorage(
-          stored: item,
-          readingId:
-              RecitersCatalogue.byId(item.reciterId)?.qiraaId ??
-              unknownReadingId,
-        ),
-    ]..sort((a, b) => b.stored.bytes.compareTo(a.stored.bytes));
-    return RecitationStorage(list);
-  },
-);
-
 /// Everything the player keeps of what was heard, read once for the page.
 final heardRecordingsProvider =
     FutureProvider.autoDispose<List<HeardRecording>>((ref) {
@@ -174,6 +97,83 @@ final reciterSurahsProvider = FutureProvider.autoDispose
       return ref.watch(ayahAudioStoreProvider).surahs(reciterId);
     });
 
+/// The saved files, told apart: those a download holds, and those kept only
+/// because they were listened to.
+final savedSplitProvider =
+    FutureProvider.autoDispose<({int downloaded, List<SavedFile> heard})>((
+      ref,
+    ) async {
+      ref.watch(savedRevisionProvider);
+      // Read again when a download comes or goes, not at each step of one.
+      ref.watch(downloadsProvider.select((s) => s.value?.entries));
+      final store = ref.watch(ayahAudioStoreProvider);
+      final pinned = await pinnedRecordings(ref);
+      var downloaded = 0;
+      final heard = <SavedFile>[];
+      for (final file in await store.files()) {
+        if (pinned(file.reciterId, file.surah, file.ayah)) {
+          downloaded += file.bytes;
+        } else {
+          heard.add(file);
+        }
+      }
+      return (downloaded: downloaded, heard: heard);
+    });
+
+/// What was only listened to takes: the player's own store and the files no
+/// download holds.
+final listenedBytesProvider = FutureProvider.autoDispose<int>((ref) async {
+  final split = await ref.watch(savedSplitProvider.future);
+  final streamed = await ref.watch(heardBytesProvider.future);
+  return split.heard.fold<int>(streamed, (sum, file) => sum + file.bytes);
+});
+
+/// One surah of one reciter of which something listened to is on the phone:
+/// parts of its recording ([heard]), files of its ayahs ([ayahs], counted as
+/// the reciter's reading counts them), or both.
+typedef ListenedSurah = ({
+  String reciterId,
+  int surah,
+  HeardSurah? heard,
+  List<int> ayahs,
+  bool wholeFile,
+});
+
+/// Names a [ListenedSurah] among the picked.
+String listenedKey(String reciterId, int surah) => '$reciterId/$surah';
+
+/// What is on the phone of what was only listened to, surah by surah. The
+/// basmala has no row of its own: it goes with the rest.
+final listenedSurahsProvider = FutureProvider.autoDispose<List<ListenedSurah>>((
+  ref,
+) async {
+  final split = await ref.watch(savedSplitProvider.future);
+  final streamed = await ref.watch(heardSurahsProvider.future);
+  final heard = {
+    for (final s in streamed) listenedKey(s.reciterId, s.surah): s,
+  };
+  final files = <String, List<SavedFile>>{};
+  for (final file in split.heard) {
+    if (file.surah == AyahClip.basmalaSurah) continue;
+    (files[listenedKey(file.reciterId, file.surah)] ??= []).add(file);
+  }
+  return [
+    for (final key in {...heard.keys, ...files.keys})
+      (
+        reciterId: heard[key]?.reciterId ?? files[key]!.first.reciterId,
+        surah: heard[key]?.surah ?? files[key]!.first.surah,
+        heard: heard[key],
+        ayahs: [
+          for (final file in files[key] ?? const <SavedFile>[])
+            if (file.ayah != AyahClip.surahRecordingAyah) file.ayah,
+        ]..sort(),
+        wholeFile:
+            files[key]?.any((f) => f.ayah == AyahClip.surahRecordingAyah) ??
+            false,
+      ),
+  ];
+});
+
 /// The reciters whose recordings the player is using now: kept by the cap and
 /// tagged "playing now". Empty when nothing is queued.
 final playingReciterIdsProvider = Provider<Set<String>>((ref) {
@@ -210,24 +210,6 @@ class RecitationStorageActions {
 
   HeardAudio get _heard => _ref.read(heardAudioProvider);
 
-  /// Forgets what was heard of [reciterId], of [surah] when given.
-  Future<void> _forgetHeard(String reciterId, [int? surah]) async {
-    final reciter = RecitersCatalogue.byId(reciterId);
-    if (reciter == null) return;
-    final own = _addressesOf(reciter, surah);
-    for (final recording in await _heard.recordings()) {
-      if (own.contains(recording.url)) {
-        await _heard.remove(recording.url);
-      }
-    }
-  }
-
-  /// Forgets what was heard of one surah, keeping what was downloaded.
-  Future<void> forgetHeardSurah(String reciterId, int surah) async {
-    await _forgetHeard(reciterId, surah);
-    _refresh();
-  }
-
   /// The runs of ayahs (Hafs numbering) that [heard] holds: the whole surah,
   /// or each kept part, a part with no whole ayah as the ayah it is in.
   Future<List<({AyahRef from, AyahRef to})>> runsOf(HeardSurah heard) async {
@@ -256,44 +238,120 @@ class RecitationStorageActions {
     return runs;
   }
 
-  /// Recites what is kept of [heard], by its own reciter.
-  Future<void> play(HeardSurah heard) async {
-    final runs = await runsOf(heard);
+  /// The runs of ayahs (Hafs numbering) listened to of [surah], in the
+  /// Mushaf's order: the whole surah, or what its parts and files hold.
+  Future<List<({AyahRef from, AyahRef to})>> runsOfListened(
+    ListenedSurah surah,
+  ) async {
+    final reciter = RecitersCatalogue.byId(surah.reciterId);
+    // One no longer listed cannot be played or kept in a playlist.
+    if (reciter == null) return const [];
+    final heard = surah.heard;
+    if (surah.wholeFile || (heard?.whole ?? false)) {
+      final metadata = await _ref.read(quranMetadataProvider.future);
+      final count = metadata.surahs[surah.surah - 1].ayahCount;
+      return [(from: AyahRef(surah.surah, 1), to: AyahRef(surah.surah, count))];
+    }
+    final found = [if (heard != null) ...await runsOf(heard)];
+    if (surah.ayahs.isNotEmpty) {
+      // A file counts its ayah as the reciter's reading does.
+      final units = await _ref.read(voiceUnitsProvider(reciter).future);
+      for (final ayah in surah.ayahs) {
+        final hafs = units.hafsOf(AyahRef(surah.surah, ayah));
+        found.add((from: hafs.first, to: hafs.last));
+      }
+    }
+    found.sort((a, b) => a.from.compareTo(b.from));
+    final runs = <({AyahRef from, AyahRef to})>[];
+    for (var run in found) {
+      // One that overlaps or follows the one before is said with it.
+      if (runs.isNotEmpty &&
+          run.from.surah == runs.last.to.surah &&
+          run.from.ayah <= runs.last.to.ayah + 1) {
+        final before = runs.removeLast();
+        run = (
+          from: before.from,
+          to: before.to.compareTo(run.to) > 0 ? before.to : run.to,
+        );
+      }
+      runs.add(run);
+    }
+    return runs;
+  }
+
+  /// Recites what was listened to of [surah], by its own reciter.
+  Future<void> play(ListenedSurah surah) async {
+    final runs = await runsOfListened(surah);
     if (runs.isEmpty) return;
     await _ref
         .read(recitationControllerProvider.notifier)
-        .playSpans(runs, reciterId: heard.reciterId);
+        .playSpans(runs, reciterId: surah.reciterId);
   }
 
-  /// Forgets everything that was heard.
-  Future<void> forgetHeard() async {
+  /// Deletes what was listened to of [surahs]; what was downloaded of them
+  /// stays.
+  Future<void> forgetListened(Iterable<ListenedSurah> surahs) async {
+    final wanted = <String, Set<int>>{};
+    for (final s in surahs) {
+      (wanted[s.reciterId] ??= {}).add(s.surah);
+    }
+    if (wanted.isEmpty) return;
+    await _forgetFiles(
+      (file) => wanted[file.reciterId]?.contains(file.surah) ?? false,
+    );
+    // The basmala has no row of its own: it goes with a reciter's last ayahs.
+    final left = {
+      for (final file in await _store.files())
+        if (file.surah != AyahClip.basmalaSurah) file.reciterId,
+    };
+    await _forgetFiles(
+      (file) =>
+          file.surah == AyahClip.basmalaSurah &&
+          wanted.containsKey(file.reciterId) &&
+          !left.contains(file.reciterId),
+    );
+    final addresses = <Uri>{
+      for (final MapEntry(key: id, value: numbers) in wanted.entries)
+        if (RecitersCatalogue.byId(id) case final reciter?)
+          for (final n in numbers) ..._addressesOf(reciter, n),
+    };
+    for (final recording in await _heard.recordings()) {
+      if (addresses.contains(recording.url)) {
+        await _heard.remove(recording.url);
+      }
+    }
+    _refresh();
+  }
+
+  /// Deletes everything that was only listened to; the downloads stay.
+  Future<void> forgetAllListened() async {
+    await _forgetFiles((_) => true);
     await _heard.clear();
     _refresh();
+  }
+
+  /// Deletes the saved files that [wanted] picks and no download holds.
+  Future<void> _forgetFiles(bool Function(SavedFile file) wanted) async {
+    final pinned = await pinnedRecordings(_ref);
+    final files = <String, List<(int, int)>>{};
+    for (final file in await _store.files()) {
+      if (!wanted(file) || pinned(file.reciterId, file.surah, file.ayah)) {
+        continue;
+      }
+      (files[file.reciterId] ??= []).add((file.surah, file.ayah));
+    }
+    for (final MapEntry(key: id, value: held) in files.entries) {
+      await _store.deleteFiles(id, held);
+    }
   }
 
   void _refresh() {
     unawaited(_downloads.remeasure());
     _ref.invalidate(heardRecordingsProvider);
     _ref.invalidate(heardWholeProvider);
-    _ref.invalidate(recitationStorageProvider);
+    _ref.invalidate(savedSplitProvider);
     _ref.invalidate(reciterSurahsProvider);
     _ref.invalidate(savedCountsProvider);
-  }
-
-  /// Removes what [reciterId] saved of [surah].
-  Future<void> deleteSurah(String reciterId, int surah) async {
-    await _downloads.forget(reciterId: reciterId, surah: surah);
-    await _store.deleteSurah(reciterId, surah);
-    await _forgetHeard(reciterId, surah);
-    _refresh();
-  }
-
-  /// Removes everything [reciterId] saved.
-  Future<void> deleteReciter(String reciterId) async {
-    await _downloads.forget(reciterId: reciterId);
-    await _store.deleteReciter(reciterId);
-    await _forgetHeard(reciterId);
-    _refresh();
   }
 
   /// Removes everything saved.
@@ -346,7 +404,7 @@ final recitationStorageKeeperProvider = Provider<RecitationStorageKeeper>((
     },
     pinned: () => pinnedRecordings(ref),
     onTrimmed: () {
-      ref.invalidate(recitationStorageProvider);
+      ref.invalidate(savedSplitProvider);
       ref.invalidate(reciterSurahsProvider);
     },
   );

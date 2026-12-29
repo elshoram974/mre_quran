@@ -4418,3 +4418,17 @@ The owner's requests.
 - **Where:** Android only, as the count down before the adhan. An iPhone would need a Live Activity, so the switch
   is not shown there.
 - **Patching:** Dart only; the native count down is the one released in 1.4.0+13.
+
+## D-292: Saved recitation is one page per kind, with picking, and every delete asks
+
+- **Asked** (2026-12-29): the videos on a page of their own, what was only listened to on its own, the storage page
+  split into sections, several things picked at once to delete or add to a playlist, and every delete confirmed.
+- **Pages:** the storage page is an index: the total split into downloaded and listened to, a row for each of the
+  downloads, what was listened to and the videos, and «delete all». The keep switch, the limit and the clean-up are
+  on the listened page.
+- **Listened only** is the player's own store and the saved files no download holds. Deleting it, one surah or
+  several, leaves every download as it is. The basmala has no row: it goes with a reciter's last ayahs.
+- **Picking** (downloads, listened, videos): «تحديد» or a long press, back ends it first, and the reciter that
+  plays now is left out of a bulk delete. In a playlist each picked part keeps its own reciter.
+- **Asked first:** every delete from the phone, the adhan sounds included, and a lower limit or a clean-up that
+  would delete. What can be taken back on the spot (a bookmark, a playlist entry, the video editor) is not asked.

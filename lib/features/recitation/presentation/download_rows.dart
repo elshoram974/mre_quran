@@ -19,12 +19,15 @@ import 'add_to_playlist_sheet.dart';
 import 'download_words.dart';
 import 'playlist_playing.dart';
 import 'playlist_words.dart';
-import 'recitation_reciter_storage_sheet.dart';
 import 'recitation_storage_format.dart';
+import 'recitation_storage_summary.dart';
 import 'saved_group.dart';
 
 /// What can be done with a download.
 enum _Action { addToPlaylist, pause, resume, delete }
+
+/// The page the downloads are picked on (`pickedProvider`).
+const String downloadsPick = 'downloads';
 
 /// A download that is not all on the phone yet, as one row: a ring for how far
 /// it has come, which pauses it or goes on with it at a tap.
@@ -72,6 +75,7 @@ class ComingDownloadRow extends ConsumerWidget {
         status == DownloadStatus.downloading ||
         status == DownloadStatus.waiting;
     return SavedRow(
+      pick: rowPick(ref, downloadsPick, entry.id),
       title: name,
       detail: '${reciterNameOf(context, entry.reciterId)}\n$line',
       footer: _playlistsLine(ref, entry),
@@ -126,6 +130,7 @@ class SavedDownloadRow extends ConsumerWidget {
     ));
     final keptBytes = downloadedBytes(ref, [entry]) ?? 0;
     return SavedRow(
+      pick: rowPick(ref, downloadsPick, entry.id),
       title: name,
       detail: [
         if (inPlaylist) reciterNameOf(context, entry.reciterId),

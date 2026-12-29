@@ -22,6 +22,7 @@ class AppTileCard extends StatelessWidget {
     this.leading,
     this.trailing,
     this.onTap,
+    this.onLongPress,
   });
 
   /// The main line.
@@ -45,6 +46,9 @@ class AppTileCard extends StatelessWidget {
   /// Called on tap; null makes the row inert.
   final VoidCallback? onTap;
 
+  /// Called on a long press.
+  final VoidCallback? onLongPress;
+
   @override
   Widget build(BuildContext context) {
     final start = leading ?? (icon == null ? null : AppIconBadge(icon!));
@@ -61,6 +65,7 @@ class AppTileCard extends StatelessWidget {
         vertical: AppTokens.spaceMedium,
       ),
       onTap: onTap,
+      onLongPress: onLongPress,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: AppTokens.minTarget),
         child: stacked

@@ -51,8 +51,8 @@ void main() {
     store.trims.clear();
     store.put('husary', 1, 5);
     // The fake announces deletes and trims, as the real store does a save.
-    await store.deleteSurah('nobody', 9);
-    await store.deleteSurah('nobody', 9);
+    await store.deleteFiles('nobody', [(9, 1)]);
+    await store.deleteFiles('nobody', [(9, 1)]);
     await tester.pump(const Duration(milliseconds: 30));
     expect(store.trims, hasLength(1));
     await tester.pump(const Duration(milliseconds: 80));

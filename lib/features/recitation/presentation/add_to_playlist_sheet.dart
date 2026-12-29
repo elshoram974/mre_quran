@@ -70,32 +70,29 @@ Future<void> showAddToPlaylistSheet(
   String? except,
 }) => showAddRunsToPlaylistSheet(
   context,
-  runs: [(from: from, to: to)],
-  reciterId: reciterId,
+  runs: [(from: from, to: to, reciterId: reciterId)],
   except: except,
 );
 
+/// A run to add, in the voice of [reciterId]; null for the one being heard.
+typedef PlaylistRun = ({AyahRef from, AyahRef to, String? reciterId});
+
 /// Like [showAddToPlaylistSheet], for several runs at once (one entry each,
-/// in the order given): the surahs picked on the Listen page.
+/// in the order given): what was picked on a page. Runs of one voice may be
+/// given another in the sheet; runs of several keep their own.
 Future<void> showAddRunsToPlaylistSheet(
   BuildContext context, {
-  required List<({AyahRef from, AyahRef to})> runs,
-  String? reciterId,
+  required List<PlaylistRun> runs,
   String? except,
 }) => AppSheet.show<void>(
   context: context,
-  builder: (_) => _AddSheet(runs: runs, reciterId: reciterId, except: except),
+  builder: (_) => _AddSheet(runs: runs, except: except),
 );
 
 class _AddSheet extends ConsumerStatefulWidget {
-  const _AddSheet({
-    required this.runs,
-    required this.reciterId,
-    required this.except,
-  });
+  const _AddSheet({required this.runs, required this.except});
 
-  final List<({AyahRef from, AyahRef to})> runs;
-  final String? reciterId;
+  final List<PlaylistRun> runs;
   final String? except;
 
   @override
@@ -111,7 +108,14 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
 
   String? _error;
   late String _reciterId =
-      widget.reciterId ?? ref.read(currentReciterProvider).id;
+      widget.runs.first.reciterId ?? ref.read(currentReciterProvider).id;
+
+  /// Whether the runs are of several voices, which each then keeps.
+  late final bool _mixed =
+      {for (final run in widget.runs) run.reciterId}.length > 1;
+
+  String _voiceOf(PlaylistRun run) =>
+      _mixed ? run.reciterId ?? _reciterId : _reciterId;
 
   void _fail(String message) {
     if (mounted) setState(() => _error = message);
@@ -130,7 +134,7 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
           l10n,
           () => notifier.addEntries(playlist.id, [
             for (final run in widget.runs)
-              (from: run.from, to: run.to, reciterId: _reciterId),
+              (from: run.from, to: run.to, reciterId: _voiceOf(run)),
           ]),
           onMessage: _fail,
         );
@@ -171,7 +175,7 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
     bool holds(Playlist playlist) =>
         !_added.containsKey(playlist.id) &&
         widget.runs.every(
-          (run) => index.holdsAll(playlist, _reciterId, run.from, run.to),
+          (run) => index.holdsAll(playlist, _voiceOf(run), run.from, run.to),
         );
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(
@@ -189,14 +193,16 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
             icon: Icons.playlist_add_rounded,
           ),
           const SizedBox(height: AppTokens.spaceSmall),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: PlaylistReciterChip(
-              reciterId: _reciterId,
-              onChanged: (id) => setState(() => _reciterId = id),
+          if (!_mixed) ...[
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: PlaylistReciterChip(
+                reciterId: _reciterId,
+                onChanged: (id) => setState(() => _reciterId = id),
+              ),
             ),
-          ),
-          const SizedBox(height: AppTokens.spaceSmall),
+            const SizedBox(height: AppTokens.spaceSmall),
+          ],
           if (_error != null) ...[
             AppNotice(_error!, error: true),
             const SizedBox(height: AppTokens.spaceSmall),

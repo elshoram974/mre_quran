@@ -31,6 +31,7 @@ import '../../prayer/application/exact_alarms_provider.dart';
 import '../../prayer/application/prayer_provider.dart';
 import 'adhan_battery_notice.dart';
 import 'custom_voice_card.dart';
+import 'voice_delete.dart';
 import 'voice_card.dart';
 
 /// How the adhan sounds and behaves: the voice, and its own for Fajr;
@@ -506,7 +507,8 @@ class _DuaChoice extends ConsumerWidget {
               VoiceReady() => IconButton(
                 tooltip: l10n.adhanDelete,
                 icon: const Icon(Icons.delete_outline),
-                onPressed: () => notifier.delete(voice),
+                onPressed: () =>
+                    confirmVoiceDelete(context, () => notifier.delete(voice)),
               ),
             },
         ],

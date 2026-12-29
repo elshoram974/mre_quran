@@ -3490,6 +3490,18 @@ abstract class AppLocalizations {
   /// **'Delete download'**
   String get adhanDelete;
 
+  /// No description provided for @adhanDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this sound?'**
+  String get adhanDeleteTitle;
+
+  /// No description provided for @adhanDeleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'It is removed from your phone.'**
+  String get adhanDeleteMessage;
+
   /// No description provided for @adhanUse.
   ///
   /// In en, this message translates to:
@@ -8671,12 +8683,6 @@ abstract class AppLocalizations {
   /// **'Space used by recitation'**
   String get recStorageTotalLabel;
 
-  /// No description provided for @recStorageSurahSaved.
-  ///
-  /// In en, this message translates to:
-  /// **'{saved} of {total} ayahs'**
-  String recStorageSurahSaved(String saved, String total);
-
   /// No description provided for @recStorageKb.
   ///
   /// In en, this message translates to:
@@ -8725,47 +8731,17 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 month ago} other{{formatted} months ago}}'**
   String recStorageAgoMonths(int count, String formatted);
 
-  /// No description provided for @recStorageLastUsed.
-  ///
-  /// In en, this message translates to:
-  /// **'Last listened: {when}'**
-  String recStorageLastUsed(String when);
-
-  /// No description provided for @recStorageNowPlaying.
-  ///
-  /// In en, this message translates to:
-  /// **'Playing now'**
-  String get recStorageNowPlaying;
-
   /// No description provided for @basmalaName.
   ///
   /// In en, this message translates to:
   /// **'Basmala'**
   String get basmalaName;
 
-  /// No description provided for @recStorageBasmalaNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Removed only with the whole reciter'**
-  String get recStorageBasmalaNote;
-
-  /// No description provided for @recStorageRecordings.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 surah recording} other{{formatted} surah recordings}}'**
-  String recStorageRecordings(int count, String formatted);
-
   /// No description provided for @recStorageSurahWhole.
   ///
   /// In en, this message translates to:
   /// **'The whole surah, one recording'**
   String get recStorageSurahWhole;
-
-  /// No description provided for @recStorageOtherReading.
-  ///
-  /// In en, this message translates to:
-  /// **'Other'**
-  String get recStorageOtherReading;
 
   /// No description provided for @recStorageEmptyTitle.
   ///
@@ -8953,6 +8929,48 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get recStorageDangerTitle;
 
+  /// No description provided for @recStorageDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} · what you downloaded'**
+  String recStorageDownloaded(String size);
+
+  /// No description provided for @recStorageVideos.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} · videos and their backgrounds'**
+  String recStorageVideos(String size);
+
+  /// No description provided for @recStorageCleanAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the old ones?'**
+  String get recStorageCleanAsk;
+
+  /// No description provided for @recStorageLimitAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower the limit?'**
+  String get recStorageLimitAsk;
+
+  /// No description provided for @recStorageLimitAskMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'What is kept takes {size}, more than the new limit: the oldest is deleted.'**
+  String recStorageLimitAskMessage(String size);
+
+  /// No description provided for @recListenedSurahs.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept surahs'**
+  String get recListenedSurahs;
+
+  /// No description provided for @videosEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No videos yet'**
+  String get videosEmptyTitle;
+
   /// No description provided for @recStorageDeleteAll.
   ///
   /// In en, this message translates to:
@@ -8968,44 +8986,14 @@ abstract class AppLocalizations {
   /// No description provided for @recStorageDeleteAllMessage.
   ///
   /// In en, this message translates to:
-  /// **'{size} will be freed. Ayahs are saved again as you listen.'**
+  /// **'{size} will be freed, your downloads included. Ayahs are saved again as you listen.'**
   String recStorageDeleteAllMessage(String size);
-
-  /// No description provided for @recStorageDeleteReciter.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete this reciter\'s recitation'**
-  String get recStorageDeleteReciter;
-
-  /// No description provided for @recStorageDeleteReciterTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete the recitation of {name}?'**
-  String recStorageDeleteReciterTitle(String name);
-
-  /// No description provided for @recStorageDeleteReciterMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'{size} will be freed.'**
-  String recStorageDeleteReciterMessage(String size);
-
-  /// No description provided for @recStorageDeleteSurahTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete {name}?'**
-  String recStorageDeleteSurahTitle(String name);
 
   /// No description provided for @recStorageDeleteSurahMessage.
   ///
   /// In en, this message translates to:
   /// **'{size} will be freed.'**
   String recStorageDeleteSurahMessage(String size);
-
-  /// No description provided for @recStorageDeleteSurahTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete {name}'**
-  String recStorageDeleteSurahTooltip(String name);
 
   /// No description provided for @recStorageDeleteConfirm.
   ///
@@ -9031,12 +9019,6 @@ abstract class AppLocalizations {
   /// **'Could not delete'**
   String get recStorageDeleteFailed;
 
-  /// No description provided for @recStorageReciterSheetHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Surahs saved for this reciter'**
-  String get recStorageReciterSheetHint;
-
   /// No description provided for @playlistAddAction.
   ///
   /// In en, this message translates to:
@@ -9060,6 +9042,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} selected'**
   String playlistSelectedCount(String count);
+
+  /// No description provided for @selectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get selectAll;
+
+  /// No description provided for @deletePickedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the selected ({count})?'**
+  String deletePickedTitle(String count);
 
   /// No description provided for @playlistSelect.
   ///
@@ -9432,12 +9426,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Downloads go on when you leave the app. If the app is force-closed, they carry on when you open it again.'**
   String get dlBackgroundNote;
-
-  /// No description provided for @dlStorageHint.
-  ///
-  /// In en, this message translates to:
-  /// **'What you downloaded, and its progress'**
-  String get dlStorageHint;
 
   /// No description provided for @dlVoiceTitle.
   ///
@@ -11712,18 +11700,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{size} · can be downloaded again'**
   String videoBackgroundsHint(String size);
-
-  /// No description provided for @videoBackgroundsDelete.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete downloaded backgrounds'**
-  String get videoBackgroundsDelete;
-
-  /// No description provided for @videoBackgroundsDeleteTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete downloaded backgrounds?'**
-  String get videoBackgroundsDeleteTitle;
 
   /// No description provided for @videoBackgroundsDeleteMessage.
   ///

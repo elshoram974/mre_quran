@@ -18,6 +18,7 @@ class AppCard extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsetsDirectional.all(AppTokens.spaceSmall),
     this.onTap,
+    this.onLongPress,
   });
 
   /// Card content.
@@ -29,10 +30,18 @@ class AppCard extends StatelessWidget {
   /// Called on tap; null makes the card inert.
   final VoidCallback? onTap;
 
+  /// Called on a long press of a tappable card.
+  final VoidCallback? onLongPress;
+
   @override
   Widget build(BuildContext context) {
     if (!context.isCupertino) {
-      return AppSurfaceCard(padding: padding, onTap: onTap, child: child);
+      return AppSurfaceCard(
+        padding: padding,
+        onTap: onTap,
+        onLongPress: onLongPress,
+        child: child,
+      );
     }
     final content = Padding(padding: padding, child: child);
     final radius = BorderRadius.circular(AppTokens.radiusCard);
@@ -51,7 +60,12 @@ class AppCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: onTap == null
             ? content
-            : InkWell(borderRadius: radius, onTap: onTap, child: content),
+            : InkWell(
+                borderRadius: radius,
+                onTap: onTap,
+                onLongPress: onLongPress,
+                child: content,
+              ),
       ),
     );
     return onTap == null ? card : PressScale(child: card);

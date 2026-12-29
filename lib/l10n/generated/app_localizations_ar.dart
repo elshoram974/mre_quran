@@ -2021,6 +2021,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adhanDelete => 'حذف التنزيل';
 
   @override
+  String get adhanDeleteTitle => 'حذف هذا الصوت؟';
+
+  @override
+  String get adhanDeleteMessage => 'يُحذف من هاتفك.';
+
+  @override
   String get adhanUse => 'استخدام هذا الصوت';
 
   @override
@@ -5233,11 +5239,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get recStorageTotalLabel => 'المساحة التي تشغلها التلاوة';
 
   @override
-  String recStorageSurahSaved(String saved, String total) {
-    return '$saved من $total آية';
-  }
-
-  @override
   String recStorageKb(String n) {
     return '$n كيلوبايت';
   }
@@ -5308,37 +5309,10 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String recStorageLastUsed(String when) {
-    return 'آخر استماع: $when';
-  }
-
-  @override
-  String get recStorageNowPlaying => 'يشغل الآن';
-
-  @override
   String get basmalaName => 'البسملة';
 
   @override
-  String get recStorageBasmalaNote => 'تُحذف مع القارئ كله فقط';
-
-  @override
-  String recStorageRecordings(int count, String formatted) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$formatted تسجيل سورة',
-      few: '$formatted تسجيلات سور',
-      two: 'تسجيلا سورتين',
-      one: 'تسجيل سورة واحد',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get recStorageSurahWhole => 'السورة كاملة، تسجيل واحد';
-
-  @override
-  String get recStorageOtherReading => 'أخرى';
 
   @override
   String get recStorageEmptyTitle => 'لا توجد تلاوات محفوظة بعد';
@@ -5456,6 +5430,33 @@ class AppLocalizationsAr extends AppLocalizations {
   String get recStorageDangerTitle => 'الحذف';
 
   @override
+  String recStorageDownloaded(String size) {
+    return '$size · ما حمّلته بنفسك';
+  }
+
+  @override
+  String recStorageVideos(String size) {
+    return '$size · الفيديوهات وخلفياتها';
+  }
+
+  @override
+  String get recStorageCleanAsk => 'حذف القديم؟';
+
+  @override
+  String get recStorageLimitAsk => 'تقليل الحد؟';
+
+  @override
+  String recStorageLimitAskMessage(String size) {
+    return 'المحفوظ يشغل $size، وهو أكثر من الحد الجديد، فيُحذف أقدمه.';
+  }
+
+  @override
+  String get recListenedSurahs => 'السور المحفوظة';
+
+  @override
+  String get videosEmptyTitle => 'لا توجد فيديوهات بعد';
+
+  @override
   String get recStorageDeleteAll => 'حذف كل التلاوات المحفوظة';
 
   @override
@@ -5463,35 +5464,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String recStorageDeleteAllMessage(String size) {
-    return 'سيتحرر $size. تُحفظ الآيات من جديد كلما استمعت إليها.';
-  }
-
-  @override
-  String get recStorageDeleteReciter => 'حذف تلاوات هذا القارئ';
-
-  @override
-  String recStorageDeleteReciterTitle(String name) {
-    return 'حذف تلاوات $name؟';
-  }
-
-  @override
-  String recStorageDeleteReciterMessage(String size) {
-    return 'سيتحرر $size.';
-  }
-
-  @override
-  String recStorageDeleteSurahTitle(String name) {
-    return 'حذف $name؟';
+    return 'سيتحرر $size، ومنه ما حمّلته. تُحفظ الآيات من جديد كلما استمعت إليها.';
   }
 
   @override
   String recStorageDeleteSurahMessage(String size) {
     return 'سيتحرر $size.';
-  }
-
-  @override
-  String recStorageDeleteSurahTooltip(String name) {
-    return 'حذف $name';
   }
 
   @override
@@ -5509,9 +5487,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get recStorageDeleteFailed => 'تعذّر الحذف';
 
   @override
-  String get recStorageReciterSheetHint => 'السور المحفوظة لهذا القارئ';
-
-  @override
   String get playlistAddAction => 'إضافة';
 
   @override
@@ -5527,6 +5502,14 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String playlistSelectedCount(String count) {
     return '$count محدد';
+  }
+
+  @override
+  String get selectAll => 'تحديد الكل';
+
+  @override
+  String deletePickedTitle(String count) {
+    return 'حذف المحدد ($count)؟';
   }
 
   @override
@@ -5761,9 +5744,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get dlBackgroundNote =>
       'يستمر التحميل بعد خروجك من التطبيق. وإذا أُغلق التطبيق إغلاقًا تامًّا أكمل عند فتحه.';
-
-  @override
-  String get dlStorageHint => 'ما حمّلته ومدى تقدمه';
 
   @override
   String dlVoiceTitle(String name) {
@@ -7174,12 +7154,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String videoBackgroundsHint(String size) {
     return '$size · يمكن تحميلها من جديد';
   }
-
-  @override
-  String get videoBackgroundsDelete => 'حذف الخلفيات المحمّلة';
-
-  @override
-  String get videoBackgroundsDeleteTitle => 'حذف الخلفيات المحمّلة؟';
 
   @override
   String get videoBackgroundsDeleteMessage =>

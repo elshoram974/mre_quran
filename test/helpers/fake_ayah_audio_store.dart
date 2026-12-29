@@ -109,10 +109,10 @@ class FakeAyahAudioStore implements AyahAudioStore {
   /// Every [trim] request: the cap and the reciters kept.
   final List<(int, Set<String>, Duration)> trims = [];
 
-  /// How many times [reciters] was asked.
+  /// How many times [files] was asked.
   int listings = 0;
 
-  /// When set, [reciters] throws.
+  /// When set, [files] throws.
   bool failListing = false;
 
   final StreamController<void> _changes = StreamController<void>.broadcast();
@@ -135,25 +135,6 @@ class FakeAyahAudioStore implements AyahAudioStore {
   Iterable<List<String>> get _parts => saved.map((k) => k.split('/'));
 
   @override
-  Future<List<StoredReciter>> reciters() async {
-    listings++;
-    if (failListing) throw StateError('listing failed');
-    final ids = <String>{for (final p in _parts) p[0]}.toList()..sort();
-    return [
-      for (final id in ids)
-        () {
-          final keys = saved.where((k) => k.startsWith('$id/')).toList();
-          return StoredReciter(
-            reciterId: id,
-            files: keys.length,
-            bytes: keys.fold(0, (sum, k) => sum + _size(k)),
-            lastUsed: keys.map(_used).reduce((a, b) => a.isAfter(b) ? a : b),
-          );
-        }(),
-    ];
-  }
-
-  @override
   Future<List<StoredSurah>> surahs(String reciterId) async {
     final numbers = <int>{
       for (final p in _parts)
@@ -174,31 +155,28 @@ class FakeAyahAudioStore implements AyahAudioStore {
   }
 
   @override
+  Future<List<SavedFile>> files() async {
+    listings++;
+    if (failListing) throw StateError('listing failed');
+    return [
+      for (final k in saved)
+        if (k.split('/') case [final reciterId, final surah, final ayah])
+          (
+            reciterId: reciterId,
+            surah: int.parse(surah),
+            ayah: int.parse(ayah),
+            bytes: _size(k),
+            lastUsed: _used(k),
+          ),
+    ];
+  }
+
+  @override
   Future<int> totalBytes() async =>
       saved.fold<int>(0, (sum, k) => sum + _size(k));
 
-  /// Every [deleteSurah], as `reciter/surah`.
-  final List<String> deletedSurahs = <String>[];
-
-  /// Every [deleteReciter].
-  final List<String> deletedReciters = <String>[];
-
   /// How many times [deleteAll] was called.
   int deletedAll = 0;
-
-  @override
-  Future<void> deleteSurah(String reciterId, int surah) async {
-    deletedSurahs.add('$reciterId/$surah');
-    saved.removeWhere((k) => k.startsWith('$reciterId/$surah/'));
-    _changes.add(null);
-  }
-
-  @override
-  Future<void> deleteReciter(String reciterId) async {
-    deletedReciters.add(reciterId);
-    saved.removeWhere((k) => k.startsWith('$reciterId/'));
-    _changes.add(null);
-  }
 
   @override
   Future<void> deleteAll() async {

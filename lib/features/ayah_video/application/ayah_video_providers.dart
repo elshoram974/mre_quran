@@ -130,6 +130,15 @@ class DownloadedBackgroundsNotifier
       ..invalidateSelf();
   }
 
+  /// Takes each of [backgrounds] off the phone.
+  Future<void> deleteMany(Iterable<VideoBackground> backgrounds) async {
+    for (final background in backgrounds) {
+      await ref.read(backgroundStoreProvider).delete(background);
+      ref.invalidate(backgroundFilmProvider(background.id));
+    }
+    ref.invalidateSelf();
+  }
+
   /// Takes every one off the phone.
   Future<void> deleteAll() async {
     await ref.read(backgroundStoreProvider).deleteAll();
@@ -429,10 +438,10 @@ class MadeVideosNotifier extends AsyncNotifier<List<MadeVideo>> {
     await future;
   }
 
-  /// Takes every one off the phone.
-  Future<void> deleteAll() async {
-    for (final video in await future) {
-      await ref.read(madeVideosStoreProvider).delete(video.id);
+  /// Takes the videos [ids] off the phone.
+  Future<void> deleteMany(Iterable<String> ids) async {
+    for (final id in ids) {
+      await ref.read(madeVideosStoreProvider).delete(id);
     }
     ref.invalidateSelf();
     await future;

@@ -251,7 +251,17 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(_inCard('أذان المسجد النبوي', find.text('حذف التنزيل')));
+    final delete = _inCard('أذان المسجد النبوي', find.text('حذف التنزيل'));
+    // It asks first, and keeping it deletes nothing.
+    await tester.tap(delete);
+    await tester.pumpAndSettle();
+    expect(find.text('حذف هذا الصوت؟'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'إلغاء'));
+    await tester.pumpAndSettle();
+    expect(h.store.saved, isNotEmpty);
+    await tester.tap(delete);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'حذف التنزيل').last);
     await tester.pumpAndSettle();
     expect(h.store.saved, isEmpty);
     expect(
@@ -721,6 +731,8 @@ void main() {
     // Deleted: the bundled one is chosen again.
     await _reveal(tester, find.text(mishary), up: true);
     await tapInDuaRow(tester, mishary, 'حذف التنزيل');
+    await tester.tap(find.widgetWithText(TextButton, 'حذف التنزيل').last);
+    await tester.pumpAndSettle();
     expect(h.store.saved, isNot(contains(kMisharyDuaVoice.id)));
     expect(h.adhan.settings.dua, AdhanDua.shaarawy);
   });

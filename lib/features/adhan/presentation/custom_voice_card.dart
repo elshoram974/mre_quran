@@ -9,6 +9,7 @@ import '../../settings/application/digits_provider.dart';
 import '../application/adhan_providers.dart';
 import '../domain/adhan_settings.dart';
 import '../domain/adhan_voice.dart';
+import 'voice_delete.dart';
 
 /// The most the app keeps for a recording from the person's phone, in bytes.
 /// The platform enforces the same figure.
@@ -120,7 +121,8 @@ class _CustomVoiceCardState extends ConsumerState<CustomVoiceCard> {
                 ),
               if (settings.hasCustom)
                 TextButton(
-                  onPressed: notifier.deleteCustom,
+                  onPressed: () =>
+                      confirmVoiceDelete(context, notifier.deleteCustom),
                   child: Text(l10n.adhanDelete),
                 ),
             ],

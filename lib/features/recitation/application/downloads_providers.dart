@@ -612,56 +612,56 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
 
   /// Cancels [id] and deletes its recordings, except those another download
   /// holds.
-  Future<void> remove(String id) async {
+  Future<void> remove(String id) => removeAll({id});
+
+  /// Cancels the downloads [ids] and deletes their recordings, except those a
+  /// download that stays holds. In one go: one removed at a time would start
+  /// fetching the next of them.
+  Future<void> removeAll(Set<String> ids) async {
     await future;
     return _serial(() async {
-      final entry = _now.entries.where((e) => e.id == id).firstOrNull;
-      if (entry == null) return;
-      if (_now.activeId == id) await _stopActive();
+      final gone = [
+        for (final e in _now.entries)
+          if (ids.contains(e.id)) e,
+      ];
+      if (gone.isEmpty) return;
+      if (ids.contains(_now.activeId)) await _stopActive();
       final entries = [
         for (final e in _now.entries)
-          if (e.id != id) e,
+          if (!ids.contains(e.id)) e,
       ];
-      final files = _filesOf(entry);
-      _files.remove(id);
+      final files = <String, Set<(int, int)>>{};
+      for (final entry in gone) {
+        (files[entry.reciterId] ??= {}).addAll([
+          for (final f in _filesOf(entry)) (f.surah, f.ayah),
+        ]);
+        _files.remove(entry.id);
+      }
       _repin(entries);
       state = AsyncData(_now.copyWith(entries: entries));
       await _save(entries);
-      await ref.read(ayahAudioStoreProvider).deleteFiles(entry.reciterId, [
-        for (final f in files)
-          if (!_pinned.contains(f)) (f.surah, f.ayah),
-      ]);
+      for (final MapEntry(key: reciterId, value: held) in files.entries) {
+        await ref.read(ayahAudioStoreProvider).deleteFiles(reciterId, [
+          for (final (surah, ayah) in held)
+            if (!isPinned(reciterId, surah, ayah)) (surah, ayah),
+        ]);
+      }
       await _remeasure();
       await _step();
     });
   }
 
-  /// To be called before the storage page deletes recordings: those of
-  /// [reciterId] (every reciter when null), of [surah] only when given. A
-  /// download wholly inside what goes is forgotten; one reaching past it
-  /// stays, paused, to be completed when the person asks.
-  Future<void> forget({String? reciterId, int? surah}) async {
+  /// To be called before every recording is deleted: the downloads are
+  /// forgotten.
+  Future<void> forget() async {
     await future;
     return _serial(() async {
       if (_now.entries.isEmpty) return;
-      final entries = <DownloadEntry>[];
-      for (final e in _now.entries) {
-        final hit =
-            (reciterId == null || e.reciterId == reciterId) &&
-            (surah == null || (e.from.surah <= surah && surah <= e.to.surah));
-        final gone =
-            hit &&
-            (surah == null || (e.from.surah == surah && e.to.surah == surah));
-        if (hit && _now.activeId == e.id) await _stopActive();
-        if (gone) {
-          _files.remove(e.id);
-        } else {
-          entries.add(hit ? e.withPaused(true) : e);
-        }
-      }
-      _repin(entries);
-      state = AsyncData(_now.copyWith(entries: entries));
-      await _save(entries);
+      if (_now.activeId != null) await _stopActive();
+      _files.clear();
+      _repin(const []);
+      state = AsyncData(_now.copyWith(entries: const []));
+      await _save(const []);
     });
   }
 

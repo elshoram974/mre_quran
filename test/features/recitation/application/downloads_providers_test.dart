@@ -470,8 +470,10 @@ void main() {
     await store.trim(1, pinned: await c.read(_pinnedProvider.future));
     expect(await store.savedFiles(reciter.id), contains((112, 4)));
     expect(await store.savedFiles(reciter.id), isNot(contains((114, 1))));
-    await c.read(recitationStorageActionsProvider).deleteSurah(reciter.id, 112);
-    expect(c.read(downloadsProvider).requireValue.entries, isEmpty);
+    // Deleting what was only listened to leaves the download alone.
+    await c.read(recitationStorageActionsProvider).forgetAllListened();
+    expect(c.read(downloadsProvider).requireValue.entries, hasLength(1));
+    expect(await store.savedFiles(reciter.id), contains((112, 4)));
   });
 
   group('with what was heard kept too', () {
@@ -518,20 +520,42 @@ void main() {
       }
     });
 
-    test('deleting a surah or a reciter forgets what was heard', () async {
+    test('deleting what was listened to forgets it of that surah', () async {
       heard
         ..keep(surahRecordingUri(voice, 112))
         ..keep(surahRecordingUri(voice, 113))
         ..keep(Uri.parse('https://example.test/other.mp3'));
       final actions = withHeard().read(recitationStorageActionsProvider);
-      await actions.deleteSurah(voice.id, 112);
+      await actions.forgetListened([
+        (
+          reciterId: voice.id,
+          surah: 112,
+          heard: null,
+          ayahs: const [],
+          wholeFile: false,
+        ),
+      ]);
       expect(
         heard.kept.map((r) => r.url),
         isNot(contains(surahRecordingUri(voice, 112))),
       );
       expect(heard.kept, hasLength(2));
-      await actions.deleteReciter(voice.id);
-      expect(heard.kept.single.url.host, 'example.test');
+      await actions.forgetAllListened();
+      expect(heard.kept, isEmpty);
+    });
+
+    test('removing several downloads at once starts none of them', () async {
+      final c = container();
+      final notifier = c.read(downloadsProvider.notifier);
+      await notifier.add(voice, [surah(112, 4), surah(113, 5)]);
+      await pumpEventQueue();
+      final handed = downloader.batches.length;
+      await notifier.removeAll({
+        for (final e in c.read(downloadsProvider).requireValue.entries) e.id,
+      });
+      await pumpEventQueue();
+      expect(c.read(downloadsProvider).requireValue.entries, isEmpty);
+      expect(downloader.batches.length, handed);
     });
 
     test('cleaning up removes what was not heard for a month', () async {

@@ -7,29 +7,6 @@ import 'package:path_provider/path_provider.dart';
 import '../domain/ayah_clip.dart';
 import 'ayah_audio_fetcher.dart';
 
-/// What one reciter has on the phone.
-class StoredReciter {
-  /// Creates the summary.
-  const StoredReciter({
-    required this.reciterId,
-    required this.files,
-    required this.bytes,
-    required this.lastUsed,
-  });
-
-  /// The reciter.
-  final String reciterId;
-
-  /// How many ayah files are saved.
-  final int files;
-
-  /// Their total size.
-  final int bytes;
-
-  /// The most recent use of any of them.
-  final DateTime lastUsed;
-}
-
 /// What one reciter has saved of one surah.
 class StoredSurah {
   /// Creates the summary.
@@ -55,6 +32,16 @@ class StoredSurah {
 }
 
 /// The ayah recordings kept on the phone.
+/// One saved file.
+typedef SavedFile = ({
+  String reciterId,
+  int surah,
+  int ayah,
+  int bytes,
+  DateTime lastUsed,
+});
+
+/// The saved files of the recitation, one folder per reciter.
 abstract interface class AyahAudioStore {
   /// The saved file of the ayah, or null when it is not saved.
   Future<File?> fileOf(String reciterId, int surah, int ayah);
@@ -97,20 +84,14 @@ abstract interface class AyahAudioStore {
   /// file name, without looking at any file.
   Future<Map<int, int>> savedCounts(String reciterId);
 
-  /// What each reciter has saved, by reciter id.
-  Future<List<StoredReciter>> reciters();
-
   /// What [reciterId] has saved, by surah number.
   Future<List<StoredSurah>> surahs(String reciterId);
 
+  /// Every saved file, to tell what was downloaded from what was only heard.
+  Future<List<SavedFile>> files();
+
   /// The size of everything saved.
   Future<int> totalBytes();
-
-  /// Removes the saved ayahs of [surah] for [reciterId].
-  Future<void> deleteSurah(String reciterId, int surah);
-
-  /// Removes everything saved for [reciterId].
-  Future<void> deleteReciter(String reciterId);
 
   /// Removes everything saved.
   Future<void> deleteAll();
@@ -430,24 +411,6 @@ class FileAyahAudioStore implements AyahAudioStore {
   }
 
   @override
-  Future<List<StoredReciter>> reciters() async {
-    final byReciter = <String, List<_Entry>>{};
-    for (final entry in await _entries()) {
-      (byReciter[entry.reciterId] ??= []).add(entry);
-    }
-    final ids = byReciter.keys.toList()..sort();
-    return [
-      for (final id in ids)
-        StoredReciter(
-          reciterId: id,
-          files: byReciter[id]!.length,
-          bytes: _bytes(byReciter[id]!),
-          lastUsed: _latest(byReciter[id]!),
-        ),
-    ];
-  }
-
-  @override
   Future<List<StoredSurah>> surahs(String reciterId) async {
     final bySurah = <int, List<_Entry>>{};
     for (final entry in await _entries(reciterId: reciterId)) {
@@ -466,23 +429,19 @@ class FileAyahAudioStore implements AyahAudioStore {
   }
 
   @override
+  Future<List<SavedFile>> files() async => [
+    for (final entry in await _entries())
+      (
+        reciterId: entry.reciterId,
+        surah: entry.surah,
+        ayah: entry.ayah,
+        bytes: entry.bytes,
+        lastUsed: entry.modified,
+      ),
+  ];
+
+  @override
   Future<int> totalBytes() async => _bytes(await _entries());
-
-  @override
-  Future<void> deleteSurah(String reciterId, int surah) async {
-    for (final entry in await _entries(reciterId: reciterId)) {
-      if (entry.surah == surah) await _delete(entry.file);
-    }
-    await _removeEmptyFolders();
-    _changed();
-  }
-
-  @override
-  Future<void> deleteReciter(String reciterId) async {
-    final folder = Directory('${(await _folder).path}/${_checked(reciterId)}');
-    if (await folder.exists()) await folder.delete(recursive: true);
-    _changed();
-  }
 
   @override
   Future<void> deleteAll() async {

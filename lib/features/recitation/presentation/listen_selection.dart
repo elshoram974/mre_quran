@@ -4,8 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
 import '../../../core/l10n/l10n.dart';
-import '../../../core/theme/app_tokens.dart';
-import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_selection.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../settings/application/digits_provider.dart';
@@ -53,7 +52,6 @@ class ListenSelectionBar extends ConsumerWidget {
     final picked = ref.watch(listenSelectionProvider);
     if (picked == null) return const SizedBox.shrink();
     final l10n = context.l10n;
-    final theme = Theme.of(context);
     final digits = ref.watch(digitsFormatterProvider);
     Future<void> add() async {
       final metadata = ref.read(quranMetadataProvider).value;
@@ -67,6 +65,7 @@ class ListenSelectionBar extends ConsumerWidget {
             (
               from: AyahRef(n, 1),
               to: AyahRef(n, metadata.surahs[n - 1].ayahCount),
+              reciterId: null,
             ),
         ],
       );
@@ -94,66 +93,28 @@ class ListenSelectionBar extends ConsumerWidget {
     }
 
     final features = ref.watch(featuresProvider);
-    final style = FilledButton.styleFrom(
-      minimumSize: const Size(0, AppTokens.minTarget),
-    );
     final none = picked.isEmpty;
-    return Semantics(
-      container: true,
-      liveRegion: true,
-      child: AppCard(
-        key: const ValueKey('listen-selection-bar'),
-        padding: const EdgeInsetsDirectional.all(AppTokens.spaceSmall),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                IconButton(
-                  key: const ValueKey('listen-selection-cancel'),
-                  tooltip: l10n.playlistCancel,
-                  onPressed: ref.read(listenSelectionProvider.notifier).clear,
-                  icon: const Icon(Icons.close_rounded),
-                ),
-                const SizedBox(width: AppTokens.spaceSmall),
-                Expanded(
-                  child: Text(
-                    l10n.playlistSelectedCount(digits(picked.length)),
-                    style: theme.textTheme.titleMedium,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppTokens.spaceSmall),
-            Row(
-              spacing: AppTokens.spaceSmall,
-              children: [
-                if (features.has(AppFeature.playlists))
-                  Expanded(
-                    child: FilledButton.icon(
-                      key: const ValueKey('listen-selection-add'),
-                      style: style,
-                      onPressed: none ? null : add,
-                      icon: const Icon(Icons.playlist_add_rounded),
-                      label: Text(l10n.listenSpanAddToPlaylist),
-                    ),
-                  ),
-                if (features.has(AppFeature.recitationDownloads))
-                  Expanded(
-                    child: FilledButton.tonalIcon(
-                      key: const ValueKey('listen-selection-download'),
-                      style: style,
-                      onPressed: none ? null : download,
-                      icon: const Icon(Icons.download_rounded),
-                      label: Text(l10n.dlDownload),
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
+    return AppSelectionBar(
+      key: const ValueKey('listen-selection-bar'),
+      title: l10n.playlistSelectedCount(digits(picked.length)),
+      cancelKey: const ValueKey('listen-selection-cancel'),
+      onCancel: ref.read(listenSelectionProvider.notifier).clear,
+      actions: [
+        if (features.has(AppFeature.playlists))
+          AppSelectionAction(
+            key: const ValueKey('listen-selection-add'),
+            icon: Icons.playlist_add_rounded,
+            label: l10n.listenSpanAddToPlaylist,
+            onPressed: none ? null : add,
+          ),
+        if (features.has(AppFeature.recitationDownloads))
+          AppSelectionAction(
+            key: const ValueKey('listen-selection-download'),
+            icon: Icons.download_rounded,
+            label: l10n.dlDownload,
+            onPressed: none ? null : download,
+          ),
+      ],
     );
   }
 }

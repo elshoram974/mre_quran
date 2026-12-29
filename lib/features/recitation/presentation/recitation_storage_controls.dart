@@ -51,6 +51,33 @@ class RecitationStorageLimit extends ConsumerWidget {
   /// Creates the control.
   const RecitationStorageLimit({super.key});
 
+  /// Sets the cap, asking first when less than what is kept: the oldest of it
+  /// is then deleted.
+  Future<void> _setCap(BuildContext context, WidgetRef ref, int cap) async {
+    final l10n = context.l10n;
+    final digits = ref.read(displayDigitsFormatterProvider);
+    final prefs = ref.read(recitationPrefsProvider.notifier);
+    if (cap > 0) {
+      final kept = await ref.read(listenedBytesProvider.future);
+      if (kept > cap) {
+        if (!context.mounted) return;
+        final sure = await AppConfirmSheet.show(
+          context: context,
+          title: l10n.recStorageLimitAsk,
+          message: l10n.recStorageLimitAskMessage(
+            formatStorageSize(l10n, kept, digits),
+          ),
+          confirmLabel: l10n.recStorageDeleteConfirm,
+          cancelLabel: l10n.recStorageCancel,
+          icon: Icons.delete_outline_rounded,
+          destructive: true,
+        );
+        if (!sure) return;
+      }
+    }
+    await prefs.change((p) => p.copyWith(storageCapBytes: cap));
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
@@ -77,11 +104,7 @@ class RecitationStorageLimit extends ConsumerWidget {
             for (final bytes in recitationStorageCaps)
               AppSelectOption<int>(value: bytes, label: label(bytes)),
           ],
-          onChanged: (bytes) => unawaited(
-            ref
-                .read(recitationPrefsProvider.notifier)
-                .change((prefs) => prefs.copyWith(storageCapBytes: bytes)),
-          ),
+          onChanged: (bytes) => unawaited(_setCap(context, ref, bytes)),
         ),
         const SizedBox(height: AppTokens.spaceSmall),
         Text(
@@ -172,7 +195,7 @@ class RecitationStorageHeard extends ConsumerWidget {
             destructive: true,
           );
           if (!confirmed) return;
-          await ref.read(recitationStorageActionsProvider).forgetHeard();
+          await ref.read(recitationStorageActionsProvider).forgetAllListened();
           if (context.mounted) showStorageFreed(context, ref, bytes);
         },
       ),
@@ -197,6 +220,18 @@ class RecitationStorageClean extends ConsumerWidget {
         digits('${RecitationStorageActions.oldAge.inDays}'),
       ),
       onTap: () async {
+        final sure = await AppConfirmSheet.show(
+          context: context,
+          title: l10n.recStorageCleanAsk,
+          message: l10n.recStorageCleanHint(
+            digits('${RecitationStorageActions.oldAge.inDays}'),
+          ),
+          confirmLabel: l10n.recStorageDeleteConfirm,
+          cancelLabel: l10n.recStorageCancel,
+          icon: Icons.cleaning_services_outlined,
+          destructive: true,
+        );
+        if (!sure) return;
         final freed = await ref
             .read(recitationStorageActionsProvider)
             .cleanOld();
@@ -210,18 +245,11 @@ class RecitationStorageClean extends ConsumerWidget {
 
 /// «حذف كل التلاوات المحفوظة», apart from everything else on the page.
 class RecitationStorageDeleteAll extends ConsumerWidget {
-  /// Creates the button for [storage].
-  const RecitationStorageDeleteAll({
-    super.key,
-    required this.storage,
-    this.heard = 0,
-  });
+  /// Creates the button; [bytes] is what would be deleted.
+  const RecitationStorageDeleteAll({super.key, required this.bytes});
 
-  /// What would be deleted.
-  final RecitationStorage storage;
-
-  /// What was heard and kept, deleted with it.
-  final int heard;
+  /// What would be deleted: the downloads and what was listened to.
+  final int bytes;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -242,7 +270,7 @@ class RecitationStorageDeleteAll extends ConsumerWidget {
           context: context,
           title: l10n.recStorageDeleteAllTitle,
           message: l10n.recStorageDeleteAllMessage(
-            formatStorageSize(l10n, storage.totalBytes + heard, digits),
+            formatStorageSize(l10n, bytes, digits),
           ),
           confirmLabel: l10n.recStorageDeleteConfirm,
           cancelLabel: l10n.recStorageCancel,
@@ -253,7 +281,7 @@ class RecitationStorageDeleteAll extends ConsumerWidget {
         try {
           await ref.read(recitationStorageActionsProvider).deleteAll();
           if (context.mounted) {
-            showStorageFreed(context, ref, storage.totalBytes + heard);
+            showStorageFreed(context, ref, bytes);
           }
         } on Object {
           if (context.mounted) {

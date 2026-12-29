@@ -283,8 +283,7 @@ void main() {
       await expectLater(target.markUsed(bad, 1, 1), throwsArgumentError);
       await expectLater(target.savedCounts(bad), throwsArgumentError);
       await expectLater(target.surahs(bad), throwsArgumentError);
-      await expectLater(target.deleteSurah(bad, 1), throwsArgumentError);
-      await expectLater(target.deleteReciter(bad), throwsArgumentError);
+      await expectLater(target.deleteFiles(bad, [(1, 1)]), throwsArgumentError);
     }
     expect(folder.existsSync(), isTrue);
   });
@@ -388,19 +387,24 @@ void main() {
     expect(await _saved(target, 'nobody', 2), isEmpty);
   });
 
-  test('says what each reciter and surah uses', () async {
+  test('says what each file and surah uses', () async {
     final target = store(_FakeFetcher());
     await put(target, 'b', 1, 1, bytes: 10, age: const Duration(days: 2));
     await put(target, 'a', 3, 1, bytes: 5, age: const Duration(days: 1));
     await put(target, 'a', 2, 1, bytes: 7, age: const Duration(days: 3));
     await put(target, 'a', 2, 2, bytes: 3, age: const Duration(days: 4));
 
-    final reciters = await target.reciters();
-    expect(reciters.map((r) => r.reciterId), ['a', 'b']);
-    expect(reciters[0].files, 3);
-    expect(reciters[0].bytes, 15);
-    expect(reciters[0].lastUsed, now.subtract(const Duration(days: 1)));
-    expect(reciters[1].bytes, 10);
+    final files = await target.files();
+    expect(files.map((f) => (f.reciterId, f.surah, f.ayah, f.bytes)).toSet(), {
+      ('a', 2, 1, 7),
+      ('a', 2, 2, 3),
+      ('a', 3, 1, 5),
+      ('b', 1, 1, 10),
+    });
+    expect(
+      files.firstWhere((f) => f.reciterId == 'b').lastUsed,
+      now.subtract(const Duration(days: 2)),
+    );
 
     final surahs = await target.surahs('a');
     expect(surahs.map((s) => s.surah), [2, 3]);
@@ -430,11 +434,13 @@ void main() {
       expect(surahs.first.bytes, 4);
       expect(await _saved(target, 'a', 0), {0});
       expect(await _saved(target, 'a', 1), {1});
-      expect((await target.reciters()).single.files, 3);
+      expect(await target.files(), hasLength(3));
 
-      await target.deleteSurah('a', 2);
+      await target.deleteFiles('a', [(2, 1)]);
       expect(await _saved(target, 'a', 0), {0});
-      await target.deleteSurah('a', 0);
+      await target.deleteFiles('a', [
+        (AyahClip.basmalaSurah, AyahClip.basmalaAyah),
+      ]);
       expect(await _saved(target, 'a', 0), isEmpty);
       expect(await _saved(target, 'a', 1), {1});
     },
@@ -467,28 +473,23 @@ void main() {
     expect(Directory('${folder.path}/a').existsSync(), isFalse);
   });
 
-  test('deletes by surah, reciter and all, removing empty folders', () async {
+  test('deletes files and all, removing empty folders', () async {
     final target = store(_FakeFetcher());
     await put(target, 'a', 1, 1);
     await put(target, 'a', 2, 1);
     await put(target, 'b', 1, 1);
-    await put(target, 'c', 1, 1);
 
-    await target.deleteSurah('a', 1);
+    await target.deleteFiles('a', [(1, 1)]);
     expect(await _saved(target, 'a', 1), isEmpty);
     expect(await _saved(target, 'a', 2), {1});
 
-    await target.deleteSurah('a', 2);
+    await target.deleteFiles('a', [(2, 1)]);
     expect(Directory('${folder.path}/a').existsSync(), isFalse);
-
-    await target.deleteReciter('b');
-    expect(await target.reciters().then((r) => r.map((e) => e.reciterId)), [
-      'c',
-    ]);
+    expect((await target.files()).map((f) => f.reciterId), ['b']);
 
     await target.deleteAll();
     expect(await target.totalBytes(), 0);
-    expect(await target.reciters(), isEmpty);
+    expect(await target.files(), isEmpty);
   });
 
   test('removing everything also forgets what the player kept', () async {
@@ -500,7 +501,7 @@ void main() {
     );
     await put(target, 'a', 1, 1);
 
-    await target.deleteReciter('a');
+    await target.deleteFiles('a', [(1, 1)]);
     expect(forgotten, 0);
 
     await target.deleteAll();
@@ -543,9 +544,7 @@ void main() {
     await put(target, 'b', 2, 1, age: const Duration(days: 31));
     expect(await target.trimOlderThan(const Duration(days: 30)), 8);
     expect(await _saved(target, 'a', 1), {2});
-    expect(await target.reciters().then((r) => r.map((e) => e.reciterId)), [
-      'a',
-    ]);
+    expect((await target.files()).map((f) => f.reciterId), ['a']);
     expect(await target.trimOlderThan(const Duration(days: 30)), 0);
   });
 
@@ -559,7 +558,7 @@ void main() {
     await target.trim(100);
     await Future<void>.delayed(Duration.zero);
     expect(heard, 1, reason: 'nothing freed');
-    await target.deleteSurah('a', 1);
+    await target.deleteFiles('a', [(1, 1)]);
     await Future<void>.delayed(Duration.zero);
     expect(heard, 2);
     await sub.cancel();

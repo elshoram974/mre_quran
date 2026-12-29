@@ -3,7 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
-
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -14,20 +15,15 @@ import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../ayah_video/application/ayah_video_providers.dart';
-import '../../ayah_video/presentation/made_videos.dart';
-import '../../quran_index/domain/quran_metadata.dart';
 import '../../settings/application/digits_provider.dart';
-import '../application/recitation_providers.dart';
 import '../application/recitation_storage_providers.dart';
-import '../domain/download_groups.dart';
-import 'recitation_reciter_storage_sheet.dart';
 import 'recitation_storage_controls.dart';
-import 'recitation_storage_heard_surahs.dart';
+import 'recitation_storage_format.dart';
 import 'recitation_storage_summary.dart';
-import 'saved_group.dart';
 
-/// What recitation keeps on the phone: the space used in all, by reading and
-/// by reciter, with the delete of each and the cap on the space.
+/// What recitation keeps on the phone: the space used in all, and the way to
+/// each kind of it, on a page of its own: what was downloaded, what was only
+/// listened to, and the videos.
 class RecitationStoragePage extends ConsumerWidget {
   /// Creates the page.
   const RecitationStoragePage({super.key});
@@ -35,10 +31,11 @@ class RecitationStoragePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final storage = ref.watch(recitationStorageProvider);
+    final split = ref.watch(savedSplitProvider);
+    final listened = ref.watch(listenedBytesProvider);
     final padding = pagePadding(context);
     final Widget body;
-    if (storage.hasError && !storage.hasValue) {
+    if (split.hasError && !split.hasValue) {
       body = ListView(
         padding: padding,
         children: [
@@ -49,21 +46,25 @@ class RecitationStoragePage extends ConsumerWidget {
               title: l10n.recStorageError,
               message: '',
               actionLabel: l10n.retry,
-              onAction: () => ref.invalidate(recitationStorageProvider),
+              onAction: () => ref.invalidate(savedSplitProvider),
             ),
           ),
         ],
       );
-    } else if (storage.value case final data?) {
+    } else if ((split.value, listened.value) case (final data?, final bytes?)) {
       // Its own context: the indicator drops from below the floating iOS bar.
       body = Builder(
         builder: (context) => RefreshIndicator(
           edgeOffset: MediaQuery.paddingOf(context).top,
           onRefresh: () {
             ref.invalidate(heardRecordingsProvider);
-            return ref.refresh(recitationStorageProvider.future);
+            return ref.refresh(savedSplitProvider.future);
           },
-          child: _Content(storage: data, padding: padding),
+          child: _Content(
+            downloaded: data.downloaded,
+            listened: bytes,
+            padding: padding,
+          ),
         ),
       );
     } else {
@@ -77,107 +78,87 @@ class RecitationStoragePage extends ConsumerWidget {
 }
 
 class _Content extends ConsumerWidget {
-  const _Content({required this.storage, required this.padding});
+  const _Content({
+    required this.downloaded,
+    required this.listened,
+    required this.padding,
+  });
 
-  final RecitationStorage storage;
+  final int downloaded;
+  final int listened;
   final EdgeInsetsDirectional padding;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final playing = ref.watch(playingReciterIdsProvider);
-    final readings = storage.readingIds;
-    final heard = ref.watch(heardBytesProvider).value ?? 0;
-    // Tells the player of a new limit or choice made here, also when Listen,
-    // which starts it, was never opened.
-    ref.watch(recitationStorageKeeperProvider);
-    final surahs = groupInMushafOrder(
-      ref.watch(heardSurahsProvider).value ?? const <HeardSurah>[],
-      keysOf: (surah) => [surah.reciterId],
-      at: (surah) => AyahRef(surah.surah, 1),
-    );
     final digits = ref.watch(displayDigitsFormatterProvider);
-    final empty = storage.isEmpty && heard == 0;
+    final downloads = ref
+        .watch(featuresProvider)
+        .has(AppFeature.recitationDownloads);
     final videos = ref.watch(hasVideoStorageProvider);
+    final videoBytes =
+        (ref.watch(madeVideosProvider).value ?? const []).fold<int>(
+          0,
+          (sum, video) => sum + video.bytes,
+        ) +
+        (ref.watch(downloadedBackgroundsProvider).value?.bytes ?? 0);
+    final total = downloaded + listened;
+    String size(int bytes) => formatStorageSize(l10n, bytes, digits);
+    void open(AppRoute route) => GoRouter.maybeOf(context)?.push(route.path);
     return ListView(
       padding: padding,
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
-        if (empty && !videos)
+        if (total > 0)
+          RecitationStorageSummary(downloaded: downloaded, listened: listened)
+        else if (!videos)
           SizedBox(
             height: AppTokens.emptyStateHeight,
             child: EmptyState(
               icon: Icons.library_music_outlined,
               title: l10n.recStorageEmptyTitle,
-              message:
-                  ref.watch(
-                    recitationPrefsProvider.select(
-                      (prefs) => prefs.value?.keepHeard ?? true,
-                    ),
-                  )
-                  ? l10n.recStorageEmptyMessage
-                  : l10n.recKeepOff,
+              message: l10n.recStorageEmptyMessage,
             ),
-          )
-        else if (!empty) ...[
-          RecitationStorageSummary(storage: storage, heard: heard),
-          for (final reading in readings) ...[
-            const SizedBox(height: AppTokens.spaceSection),
-            AppSectionHeader(title: readingName(context, reading)),
-            for (final reciter in storage.ofReading(reading)) ...[
-              ReciterStorageTile(
-                key: ValueKey(reciter.reciterId),
-                reciter: reciter,
-                playing: playing.contains(reciter.reciterId),
-              ),
-              const SizedBox(height: AppTokens.spaceSmall),
-            ],
-          ],
+          ),
+        const SizedBox(height: AppTokens.spaceMedium),
+        if (downloads) ...[
+          AppTileCard(
+            key: const ValueKey('recStorageDownloads'),
+            icon: Icons.download_for_offline_outlined,
+            title: l10n.dlTitle,
+            subtitle: l10n.recStorageDownloaded(size(downloaded)),
+            onTap: () => open(AppRoute.listenDownloads),
+          ),
+          const SizedBox(height: AppTokens.spaceSmall),
         ],
-        const VideoStorageSection(),
-        const SizedBox(height: AppTokens.spaceMedium),
         AppTileCard(
-          key: const ValueKey('recStorageDownloads'),
-          icon: Icons.download_for_offline_outlined,
-          title: l10n.dlTitle,
-          subtitle: l10n.dlStorageHint,
-          onTap: () =>
-              GoRouter.maybeOf(context)?.push(AppRoute.listenDownloads.path),
+          key: const ValueKey('recStorageListened'),
+          icon: Icons.history_rounded,
+          title: l10n.recHeardTitle,
+          subtitle: l10n.recHeardHint(size(listened)),
+          onTap: () => open(AppRoute.recitationStorageListened),
         ),
-        const SizedBox(height: AppTokens.spaceMedium),
-        const RecitationStorageKeep(),
-        const SizedBox(height: AppTokens.spaceMedium),
-        const RecitationStorageLimit(),
-        if (!empty) ...[
-          const SizedBox(height: AppTokens.spaceMedium),
-          const RecitationStorageClean(),
+        if (videos) ...[
+          const SizedBox(height: AppTokens.spaceSmall),
+          AppTileCard(
+            key: const ValueKey('recStorageVideos'),
+            icon: Icons.movie_outlined,
+            title: l10n.videoStorageTitle,
+            subtitle: l10n.recStorageVideos(size(videoBytes)),
+            onTap: () => open(AppRoute.recitationStorageVideos),
+          ),
+        ],
+        if (total > 0) ...[
           const SizedBox(height: AppTokens.spaceSection),
           AppSectionHeader(title: l10n.recStorageDangerTitle),
-          RecitationStorageDeleteAll(storage: storage, heard: heard),
-        ],
-        // Last, so that what is above stays in reach: there can be thousands.
-        if (heard > 0) ...[
-          const SizedBox(height: AppTokens.spaceSection),
-          RecitationStorageHeard(bytes: heard),
-          for (final MapEntry(key: id, value: rows) in surahs.entries) ...[
-            const SizedBox(height: AppTokens.spaceSmall),
-            SavedGroup(
-              key: ValueKey('recHeardOf-$id'),
-              icon: Icons.record_voice_over_rounded,
-              title: reciterNameOf(context, id),
-              detail: l10n.savedCount(rows.length, digits('${rows.length}')),
-              count: rows.length,
-              rowAt: (i) => RecitationStorageHeardSurah(rows[i]),
-            ),
-          ],
+          RecitationStorageDeleteAll(bytes: total),
         ],
       ],
     );
   }
 }
 
-/// Rows in the shape of the cards while the saved files are counted: how many
-/// readings there are is not known until they are.
+/// Rows in the shape of the cards while the saved files are counted.
 class _Skeleton extends StatelessWidget {
   const _Skeleton();
 

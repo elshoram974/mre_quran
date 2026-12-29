@@ -10,6 +10,7 @@ import 'package:mre_quran/features/ayah_video/application/video_matches.dart';
 import 'package:mre_quran/features/ayah_video/domain/ayah_video.dart';
 import 'package:mre_quran/features/ayah_video/domain/video_sound.dart';
 import 'package:mre_quran/features/ayah_video/presentation/made_videos.dart';
+import 'package:mre_quran/features/ayah_video/presentation/saved_videos_page.dart';
 import 'package:mre_quran/features/ayah_video/presentation/ayah_video_page.dart';
 import 'package:mre_quran/features/mushaf/domain/mushaf_edition.dart';
 import 'package:mre_quran/features/mushaf/presentation/ayah_share_sheet.dart';
@@ -229,9 +230,7 @@ void main() {
     });
   }
 
-  testWidgets('made videos and backgrounds are in the storage page', (
-    tester,
-  ) async {
+  testWidgets('made videos and backgrounds are on their page', (tester) async {
     final folder = Directory.systemTemp.createTempSync('ayah_video');
     addTearDown(() => folder.deleteSync(recursive: true));
     final editor = await pumpAyahVideo(tester, folder: folder);
@@ -242,9 +241,7 @@ void main() {
     final app = await pumpAyahVideo(
       tester,
       folder: folder,
-      home: const Scaffold(
-        body: SingleChildScrollView(child: VideoStorageSection()),
-      ),
+      home: const SavedVideosPage(),
     );
     await app.until(() => find.textContaining('النمل').evaluate().isNotEmpty);
     await tester.tap(find.textContaining('النمل'));
@@ -268,9 +265,7 @@ void main() {
     final app = await pumpAyahVideo(
       tester,
       folder: folder,
-      home: const Scaffold(
-        body: SingleChildScrollView(child: VideoStorageSection()),
-      ),
+      home: const SavedVideosPage(),
     );
     final tile = find.byKey(const ValueKey('videoBackgroundSaved-canyon_rain'));
     await app.until(() => tile.evaluate().isNotEmpty);

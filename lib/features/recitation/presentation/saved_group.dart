@@ -1,9 +1,12 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/selection/picked_provider.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_group_card.dart';
 import '../../../core/widgets/app_icon_badge.dart';
+import '../../../core/widgets/app_selection.dart';
 
 /// What is kept of one reciter, or in one playlist, as one card: whose it is
 /// and how much, then its rows, the first few until the rest are asked for
@@ -101,7 +104,25 @@ class _SavedGroupState extends State<SavedGroup>
   }
 }
 
-/// One thing kept, a row of a [SavedGroup]: a tap plays it.
+/// How a row takes part in picking; [picked] is null while the page is not
+/// picking.
+typedef RowPick = ({bool? picked, VoidCallback toggle, VoidCallback start});
+
+/// The part the row named [key] takes in the picking of [page].
+RowPick rowPick(WidgetRef ref, String page, String key) {
+  final picked = ref.watch(
+    pickedProvider(page).select((held) => held?.contains(key)),
+  );
+  final notifier = ref.read(pickedProvider(page).notifier);
+  return (
+    picked: picked,
+    toggle: () => notifier.toggle(key),
+    start: () => notifier.start(key),
+  );
+}
+
+/// One thing kept, a row of a [SavedGroup]: a tap plays it. While the page is
+/// picking a tap picks it instead, and a long press starts the picking.
 class SavedRow extends StatelessWidget {
   /// Creates the row.
   const SavedRow({
@@ -112,7 +133,11 @@ class SavedRow extends StatelessWidget {
     this.footer,
     this.leading = const Icon(Icons.play_arrow_rounded),
     this.trailing,
+    this.pick,
   });
+
+  /// Its part in picking; null on a row that cannot be picked.
+  final RowPick? pick;
 
   /// What it is.
   final String title;
@@ -136,7 +161,8 @@ class SavedRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final detail = this.detail;
     final footer = this.footer;
-    return ListTile(
+    final picked = pick?.picked;
+    final row = ListTile(
       contentPadding: const EdgeInsetsDirectional.only(
         start: AppTokens.cardPadding,
         end: AppTokens.spaceSmall,
@@ -144,7 +170,11 @@ class SavedRow extends StatelessWidget {
       minTileHeight: AppTokens.playButton,
       leading: SizedBox(
         width: AppTokens.minTarget,
-        child: Center(widthFactor: 1, heightFactor: 1, child: leading),
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: picked == null ? leading : AppPickMark(picked: picked),
+        ),
       ),
       iconColor: Theme.of(context).colorScheme.primary,
       title: Text(title),
@@ -160,8 +190,11 @@ class SavedRow extends StatelessWidget {
                 ],
               ],
             ),
-      trailing: trailing,
-      onTap: onTap,
+      // What can be done with one waits until the picking ends.
+      trailing: picked == null ? trailing : null,
+      onTap: picked == null ? onTap : pick!.toggle,
+      onLongPress: picked == null ? pick?.start : null,
     );
+    return picked == null ? row : Semantics(checked: picked, child: row);
   }
 }
