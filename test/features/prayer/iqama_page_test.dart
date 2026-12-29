@@ -10,6 +10,7 @@ import 'package:mre_quran/core/widgets/app_inert.dart';
 import 'package:mre_quran/core/widgets/app_shimmer.dart';
 import 'package:mre_quran/core/widgets/app_hero_card.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
+import 'package:mre_quran/features/prayer/data/prayer_activity_platform.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_alerts.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 import 'package:mre_quran/features/prayer/presentation/iqama_page.dart';
@@ -248,6 +249,40 @@ void main() {
     expect(find.text('صوت التنبيه'), findsOneWidget);
     expect(find.text('عدّ تنازلي حتى الإقامة'), findsNothing);
   });
+
+  for (final (support, words) in [
+    (PrayerActivitySupport.enabled, 'على شاشة القفل'),
+    (PrayerActivitySupport.disabled, 'متوقفة لهذا التطبيق'),
+  ]) {
+    testWidgets('on an iPhone the count down says where it shows, or that '
+        'Live Activities are off: ${support.name}', (tester) async {
+      final activities = FakePrayerActivityPlatform()..answer = support;
+      await pumpPrayerPage(
+        tester,
+        home: const IqamaPage(),
+        settings: const PrayerSettings(iqamaReminder: true),
+        overrides: [
+          prayerActivityPlatformProvider.overrideWithValue(activities),
+        ],
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('عدّ تنازلي حتى الإقامة'), findsOneWidget);
+      expect(find.textContaining(words), findsOneWidget);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }
+
+  testWidgets('an iPhone before iOS 26 has no switch for it', (tester) async {
+    final activities = FakePrayerActivityPlatform()
+      ..answer = PrayerActivitySupport.unsupported;
+    await pumpPrayerPage(
+      tester,
+      home: const IqamaPage(),
+      settings: const PrayerSettings(iqamaReminder: true),
+      overrides: [prayerActivityPlatformProvider.overrideWithValue(activities)],
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('عدّ تنازلي حتى الإقامة'), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('without the notification permission it stays off, and says '
       'so in red', (tester) async {

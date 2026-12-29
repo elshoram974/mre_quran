@@ -318,6 +318,9 @@ class NoticePhone {
   /// Android's own scheduler of the prayer notices.
   final CountingSoon soon = CountingSoon();
 
+  /// An iPhone's count downs.
+  final FakePrayerActivityPlatform activities = FakePrayerActivityPlatform();
+
   /// The adhan's own chain.
   final ChannelAdhan adhan = ChannelAdhan();
 
@@ -398,6 +401,7 @@ class NoticePhone {
       reminderSchedulerProvider.overrideWithValue(planned),
       adhanPlatformProvider.overrideWithValue(adhan),
       prayerSoonPlatformProvider.overrideWithValue(soon),
+      prayerActivityPlatformProvider.overrideWithValue(activities),
       prayerAlarmPlatformProvider.overrideWithValue(alarmClock),
       prayerRepositoryProvider.overrideWithValue(prayers),
       prayerAlarmsRepositoryProvider.overrideWithValue(alarms),

@@ -1,7 +1,38 @@
 import 'package:mre_quran/core/notifications/reminder_scheduler.dart';
+import 'package:mre_quran/features/prayer/data/prayer_activity_platform.dart';
 import 'package:mre_quran/features/prayer/data/prayer_soon_platform.dart';
 
 import 'adhkar_fixtures.dart';
+
+/// Records the count downs the app hands an iPhone.
+class FakePrayerActivityPlatform implements PrayerActivityPlatform {
+  /// One whose times are one, two and three seconds in.
+  static final PrayerActivity sample = PrayerActivity(
+    key: 'fajr:2026-12-16',
+    start: DateTime.fromMillisecondsSinceEpoch(1000),
+    turn: DateTime.fromMillisecondsSinceEpoch(2000),
+    end: DateTime.fromMillisecondsSinceEpoch(3000),
+    title: 'title',
+    line: 'line',
+    afterTitle: 'after',
+  );
+
+  /// What the phone says it can do.
+  PrayerActivitySupport answer = PrayerActivitySupport.enabled;
+
+  /// Every list handed over.
+  final List<List<PrayerActivity>> plans = [];
+
+  @override
+  Future<PrayerActivitySupport> support() async => answer;
+
+  @override
+  Future<void> plan(
+    List<PrayerActivity> activities, {
+    required bool rtl,
+    required bool arabicDigits,
+  }) async => plans.add(activities);
+}
 
 /// Records the prayer notices the app hands to the platform.
 class FakePrayerSoonPlatform implements PrayerSoonPlatform {

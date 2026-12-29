@@ -4432,3 +4432,19 @@ The owner's requests.
   plays now is left out of a bulk delete. In a playlist each picked part keeps its own reciter.
 - **Asked first:** every delete from the phone, the adhan sounds included, and a lower limit or a clean-up that
   would delete. What can be taken back on the spot (a bookmark, a playlist entry, the video editor) is not asked.
+
+## D-293: An iPhone counts down as a Live Activity
+
+- **Asked** (2026-12-29): the iPhone part of the count downs too, to the adhan and to the iqama, as a Live Activity.
+  Replaces D-291's «Android only».
+- **iOS 26 and later only**, the first that can schedule an activity ahead with no server. An older iPhone and a Mac
+  have no switch; the reminder notices are as they were either way.
+- **One activity per prayer:** the time left to the adhan from the reminder before it, which turns (stale at the
+  adhan) into the time left to the iqama. With one switch on, only that half.
+- **Only with the app on screen** may iOS be asked: Dart hands the next three days, the app keeps the list and asks
+  for the soonest ten each time it is opened. The background re-plan only updates the list and ends what is over.
+  So a count down comes only if the app was opened in the days before, and the hint says so.
+- **Not ours to end:** with the app closed, the activity stays at 0:00 (or with «it is time») until iOS or the
+  person removes it, or the app is opened.
+- **The start's alert is mandatory** on iOS; it is given a moment of silence as its sound, as the adhan's and
+  iqama's notices make their own.
