@@ -339,7 +339,7 @@ class PrayerAlarmsPage extends ConsumerWidget {
             ref.invalidate(exactAlarmsAllowedProvider);
           },
         ),
-      const AdhanBatteryNotice(forAlarms: true),
+      const AdhanBatteryNotice(forAlarms: true, autostartTip: true),
     ];
   }
 

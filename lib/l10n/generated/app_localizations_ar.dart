@@ -3553,6 +3553,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'في هواتف هواوي وشاومي وأوبو وفيفو وأمثالها: اسمح للتطبيق أيضًا بالتشغيل التلقائي وفي الخلفية، وإلا توقّف الأذان والتنبيهات بعد إعادة تشغيل الهاتف حتى تفتح التطبيق.';
 
   @override
+  String get alarmsAutostartNote =>
+      'في هواتف هواوي وشاومي وأوبو وفيفو وأمثالها: اسمح للتطبيق أيضًا بالتشغيل التلقائي وفي الخلفية، وإلا توقّف المنبه بعد إعادة تشغيل الهاتف حتى تفتح التطبيق.';
+
+  @override
   String get adhanAutostartAction => 'السماح بالتشغيل التلقائي';
 
   @override
@@ -6299,7 +6303,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String guideFullScreenXiaomi(String app) {
-    return 'افتح الإعدادات ثم «التطبيقات» ثم «إدارة التطبيقات» ثم $app.\nاضغط «أذونات أخرى» (Other permissions).\nفعّل «الظهور على شاشة القفل» (Show on Lock screen).';
+    return 'افتح الإعدادات ثم «التطبيقات» ثم «إدارة التطبيقات» ثم $app.\nاضغط «أذونات أخرى» (Other permissions).\nفعّل «الظهور على شاشة القفل» (Show on Lock screen)، و«عرض النوافذ المنبثقة أثناء العمل في الخلفية» (Display pop-up windows while running in the background).';
   }
 
   @override

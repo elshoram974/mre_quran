@@ -4450,3 +4450,19 @@ The owner's requests.
   person removes it, or the app is opened.
 - **The start's alert is mandatory** on iOS; it is given a moment of silence as its sound, as the adhan's and
   iqama's notices make their own.
+
+## D-294: The alarm sees Xiaomi's own switches, and asks for what is missing one after the other
+
+- **Asked** (2026-12-29): the permissions of Xiaomi and the like are the app's to take into account, not the person's
+  to know.
+- **What an app cannot do:** turn any of them on. It can read most and open their page.
+- **Xiaomi:** «Show on Lock screen» and «Display pop-up windows while running in the background» stop the alarm
+  filling the screen though Android allows it. Both are read (`XiaomiPermissions`, MIUI's app ops 10020 and 10021,
+  by reflection, as published apps do) and count in `canFillScreen`, so the red card, the dialog and the guide work
+  as for Android's permission, and «Allow» opens MIUI's page. Asked of the phone (does the page exist), never of the
+  brand (D-113). Only an explicit no counts: what cannot be read is taken as allowed.
+- **One after the other:** back from putting one thing right, the page asks for the next one missing, each once, until
+  «later». Nothing is asked at launch.
+- **Auto start** (Huawei, Xiaomi, OPPO, vivo) cannot be read: its button now stays on the alarms page even with the
+  battery free.
+- **Release:** the Xiaomi part is native, so it needs a store release. To be checked on a real Xiaomi phone.

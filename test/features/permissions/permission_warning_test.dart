@@ -455,4 +455,60 @@ void main() {
       }
     }
   });
+
+  Finder action() => find.descendant(
+    of: find.byType(AppPrompt),
+    matching: find.byType(FilledButton),
+  );
+
+  Future<void> comeBack(WidgetTester tester) async {
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+  }
+
+  Widget watched(Widget child) => PermissionWatch(
+    feature: PermissionFeature.prayerAlarms,
+    // Off: the page does not warn by itself here.
+    active: false,
+    child: child,
+  );
+
+  testWidgets('back from putting one thing right, the next one missing is '
+      'asked for, each once', (tester) async {
+    final fakes = _Fakes()
+      ..scheduler.exactAllowed = false
+      ..alarms.fillsScreen = false;
+    await _pump(tester, fakes, wrap: watched);
+    await _warn(tester, PermissionFeature.prayerAlarms, turnedOn: true);
+    expect(find.text(ar.permExactTitle), findsOneWidget);
+
+    await tester.tap(action());
+    await tester.pumpAndSettle();
+    expect(find.byType(AppPrompt), findsNothing);
+    // Allowed in the settings, and back.
+    fakes.scheduler.exactAllowed = true;
+    await comeBack(tester);
+    expect(find.text(ar.permFullScreenTitle), findsOneWidget);
+
+    await tester.tap(action());
+    await tester.pumpAndSettle();
+    expect(fakes.alarms.fillScreenSettingsOpened, 1);
+    // Left as it was: not said again in this round.
+    await comeBack(tester);
+    expect(find.byType(AppPrompt), findsNothing);
+  });
+
+  testWidgets('"later" ends the asking', (tester) async {
+    final fakes = _Fakes()
+      ..scheduler.exactAllowed = false
+      ..alarms.fillsScreen = false;
+    await _pump(tester, fakes, wrap: watched);
+    await _warn(tester, PermissionFeature.prayerAlarms, turnedOn: true);
+    await tester.tap(find.text(ar.hintLater));
+    await tester.pumpAndSettle();
+    await comeBack(tester);
+    expect(find.byType(AppPrompt), findsNothing);
+  });
 }

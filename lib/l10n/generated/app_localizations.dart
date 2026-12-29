@@ -5943,6 +5943,12 @@ abstract class AppLocalizations {
   /// **'On Huawei, Xiaomi, OPPO, vivo and similar phones, also let the app start by itself and run in the background, or the adhan and the alerts stop after the phone restarts until you open the app.'**
   String get adhanAutostartNote;
 
+  /// No description provided for @alarmsAutostartNote.
+  ///
+  /// In en, this message translates to:
+  /// **'On Huawei, Xiaomi, OPPO, vivo and similar phones, also let the app start by itself and run in the background, or the alarms stop after the phone restarts until you open the app.'**
+  String get alarmsAutostartNote;
+
   /// No description provided for @adhanAutostartAction.
   ///
   /// In en, this message translates to:
@@ -10366,7 +10372,7 @@ abstract class AppLocalizations {
   /// No description provided for @guideFullScreenXiaomi.
   ///
   /// In en, this message translates to:
-  /// **'Open Settings, then Apps, then Manage apps, then {app}.\nTap Other permissions.\nTurn on Show on Lock screen.'**
+  /// **'Open Settings, then Apps, then Manage apps, then {app}.\nTap Other permissions.\nTurn on Show on Lock screen, and Display pop-up windows while running in the background.'**
   String guideFullScreenXiaomi(String app);
 
   /// No description provided for @guideFullScreenIphone.

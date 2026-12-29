@@ -60,6 +60,10 @@ class PermissionWarnings {
 
   /// Whether a warning is on screen.
   bool showing = false;
+
+  /// What to go on with once the person is back from putting one thing right:
+  /// the feature, and what was said of it already.
+  ({PermissionFeature feature, Set<AppPermission> said})? next;
 }
 
 /// Provides what was warned about this session.

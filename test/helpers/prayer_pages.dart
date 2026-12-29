@@ -97,6 +97,7 @@ Future<PrayerPageHarness> pumpPrayerPage(
   bool extras = true,
   FakeLocationSource? location,
   FakePlaceNameSource? names,
+  FakeAdhanPlatform? adhan,
   List<Override> overrides = const [],
   List<RouteBase> routes = const [],
   bool googleMaps = true,
@@ -154,7 +155,7 @@ Future<PrayerPageHarness> pumpPrayerPage(
         // A phone that cannot play the adhan by itself: the alerts at the
         // prayer time stay notices, and no call reaches a real channel.
         adhanPlatformProvider.overrideWithValue(
-          FakeAdhanPlatform(supported: false),
+          adhan ?? FakeAdhanPlatform(supported: false),
         ),
         locationSourceProvider.overrideWithValue(
           location ?? FakeLocationSource(),

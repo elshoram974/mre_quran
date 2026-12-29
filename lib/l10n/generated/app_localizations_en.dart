@@ -3559,6 +3559,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'On Huawei, Xiaomi, OPPO, vivo and similar phones, also let the app start by itself and run in the background, or the adhan and the alerts stop after the phone restarts until you open the app.';
 
   @override
+  String get alarmsAutostartNote =>
+      'On Huawei, Xiaomi, OPPO, vivo and similar phones, also let the app start by itself and run in the background, or the alarms stop after the phone restarts until you open the app.';
+
+  @override
   String get adhanAutostartAction => 'Allow auto-start';
 
   @override
@@ -6319,7 +6323,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String guideFullScreenXiaomi(String app) {
-    return 'Open Settings, then Apps, then Manage apps, then $app.\nTap Other permissions.\nTurn on Show on Lock screen.';
+    return 'Open Settings, then Apps, then Manage apps, then $app.\nTap Other permissions.\nTurn on Show on Lock screen, and Display pop-up windows while running in the background.';
   }
 
   @override

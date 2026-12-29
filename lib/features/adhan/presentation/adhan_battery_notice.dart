@@ -76,6 +76,9 @@ class _AdhanBatteryNoticeState extends ConsumerState<AdhanBatteryNotice> {
       onPressed: platform.openAutostartSettings,
       child: Text(l10n.adhanAutostartAction),
     );
+    final autostartNote = widget.forAlarms
+        ? l10n.alarmsAutostartNote
+        : l10n.adhanAutostartNote;
     if (unrestricted) {
       if (!autostart || !widget.autostartTip) return const SizedBox.shrink();
       return Padding(
@@ -83,7 +86,7 @@ class _AdhanBatteryNoticeState extends ConsumerState<AdhanBatteryNotice> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AppNotice(l10n.adhanAutostartNote, icon: Icons.restart_alt),
+            AppNotice(autostartNote, icon: Icons.restart_alt),
             const SizedBox(height: AppTokens.spaceSmall),
             Align(
               alignment: AlignmentDirectional.centerStart,
@@ -100,7 +103,7 @@ class _AdhanBatteryNoticeState extends ConsumerState<AdhanBatteryNotice> {
     return Padding(
       padding: const EdgeInsetsDirectional.only(top: AppTokens.spaceSmall),
       child: AppNotice(
-        autostart ? '$note\n${l10n.adhanAutostartNote}' : note,
+        autostart ? '$note\n$autostartNote' : note,
         important: true,
         icon: Icons.battery_alert_outlined,
         action: Wrap(

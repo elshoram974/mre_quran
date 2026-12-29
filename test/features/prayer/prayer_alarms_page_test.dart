@@ -10,6 +10,7 @@ import 'package:mre_quran/features/prayer/domain/prayer_alarm.dart';
 import 'package:mre_quran/features/prayer/presentation/alarm_off_sheet.dart';
 import 'package:mre_quran/features/prayer/presentation/prayer_alarms_page.dart';
 
+import '../../helpers/adhan_fixtures.dart';
 import '../../helpers/prayer_pages.dart';
 
 /// Switches off the alarm at [at] and answers how, altogether unless [off]
@@ -26,6 +27,24 @@ Future<void> _switchOff(
 }
 
 void main() {
+  testWidgets('a phone whose maker adds auto start offers its page beside the '
+      'alarms, the battery already free', (tester) async {
+    final adhan = FakeAdhanPlatform(supported: false)..autostart = true;
+    await pumpPrayerPage(
+      tester,
+      home: const PrayerAlarmsPage(),
+      size: const Size(390, 1400),
+      adhan: adhan,
+      alarms: const [
+        PrayerAlarm(id: 'a', anchor: AlarmAnchor.isha, minutes: 0),
+      ],
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('توقّف المنبه بعد إعادة تشغيل'), findsOneWidget);
+    await tester.tap(find.text('السماح بالتشغيل التلقائي'));
+    expect(adhan.autostartOpened, 1);
+  });
+
   testWidgets('with none set, it says so; an alarm added rings before Fajr '
       'and is handed to the alarm clock', (tester) async {
     final h = await pumpPrayerPage(tester, home: const PrayerAlarmsPage());

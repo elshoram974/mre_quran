@@ -256,10 +256,17 @@ internal class PrayerAlarmChannel(private val activity: Activity, messenger: Bin
     }
 
     /**
-     * Whether a ringing alarm may fill the screen. From Android 14 the person
-     * can take this away, and the alarm then comes only as a notice.
+     * Whether a ringing alarm may fill the screen: Android allows it, and no
+     * switch of Xiaomi's own stops it.
      */
     private fun canFillScreen(): Boolean =
+        androidLetsFillScreen() && !XiaomiPermissions.blocksFullScreen(activity)
+
+    /**
+     * Android's own permission. From Android 14 the person can take it away,
+     * and the alarm then comes only as a notice.
+     */
+    private fun androidLetsFillScreen(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
             activity.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
 
@@ -277,6 +284,18 @@ internal class PrayerAlarmChannel(private val activity: Activity, messenger: Bin
 
     /** Opens the phone's setting that lets the app fill the screen; the app's own page when there is none. */
     private fun openFillScreenSettings(): Boolean {
+        // With Android's own given, what is left is on Xiaomi's page.
+        val xiaomi = if (androidLetsFillScreen()) XiaomiPermissions.editor(activity) else null
+        if (xiaomi != null) {
+            try {
+                activity.startActivity(xiaomi)
+                return true
+            } catch (_: ActivityNotFoundException) {
+                // Android's page below.
+            } catch (_: SecurityException) {
+                // Android's page below.
+            }
+        }
         val target = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.fromParts("package", activity.packageName, null))
         } else {

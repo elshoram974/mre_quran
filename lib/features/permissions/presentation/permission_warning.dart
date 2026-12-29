@@ -22,7 +22,9 @@ enum _Choice { fix, guide }
 /// one that shows how. [turnedOn] after the person turned it on: it says it
 /// every time. Otherwise, for a page opened with it on, once a session, and
 /// without the battery, which most phones restrict for every app. [note] is a
-/// line in bold, such as that the switch stayed off. Returns whether it
+/// line in bold, such as that the switch stayed off. [said] is what was said
+/// already in this round: once the person is back from putting one thing
+/// right, the page's `PermissionWatch` asks for the next. Returns whether it
 /// showed a warning.
 Future<bool> warnIfMissing(
   BuildContext context,
@@ -30,14 +32,17 @@ Future<bool> warnIfMissing(
   PermissionFeature feature, {
   bool turnedOn = false,
   String? note,
+  Set<AppPermission> said = const {},
 }) async {
   final warnings = ref.read(permissionWarningsProvider);
   if (warnings.showing) return false;
   if (!turnedOn && warnings.features.contains(feature)) return false;
   warnings.showing = true;
+  warnings.next = null;
   try {
     final checker = ref.read(permissionCheckerProvider);
-    final missing = [...await checker.missing(feature)];
+    final missing = [...await checker.missing(feature)]
+      ..removeWhere(said.contains);
     if (!turnedOn || warnings.battery) missing.remove(AppPermission.battery);
     if (missing.isEmpty || !context.mounted) return false;
     final permission = missing.first;
@@ -62,7 +67,10 @@ Future<bool> warnIfMissing(
           if (permission != AppPermission.alarmVolume &&
               missing.contains(AppPermission.alarmVolume))
             l10n.permVolumeBody,
-          if (autostart) l10n.adhanAutostartNote,
+          if (autostart)
+            feature == PermissionFeature.prayerAlarms
+                ? l10n.alarmsAutostartNote
+                : l10n.adhanAutostartNote,
         ],
         emphasis: note,
         primary: AppPromptAction(
@@ -82,6 +90,9 @@ Future<bool> warnIfMissing(
     );
     switch (choice) {
       case _Choice.fix:
+        warnings.next = (feature: feature, said: {...said, permission});
+        // Let go first: the person may be back before this completes.
+        warnings.showing = false;
         await checker.fix(permission);
       case _Choice.guide:
         if (context.mounted) {
