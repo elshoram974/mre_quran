@@ -43,8 +43,15 @@ extension ToolsFeatureWords on ToolsFeature {
 /// Arabic and English alike, so a word typed in either language finds them
 /// whatever the app's language.
 class FeaturesToolsSearchSource implements ToolsSearchSource {
-  /// Creates the source over what [features] leave on.
-  const FeaturesToolsSearchSource([this.features = Features.all]);
+  /// Creates the source over what [features] leave on. Without [videos] the
+  /// phone cannot make any, and the video maker is not offered.
+  const FeaturesToolsSearchSource([
+    this.features = Features.all,
+    this.videos = true,
+  ]);
+
+  /// Whether the phone can make videos.
+  final bool videos;
 
   /// What is on.
   final Features features;
@@ -69,7 +76,9 @@ class FeaturesToolsSearchSource implements ToolsSearchSource {
     ];
     return [
       for (final feature in ToolsFeature.values)
-        if (features.has(feature.appFeature) && _matches(feature, all, words))
+        if (features.has(feature.appFeature) &&
+            (videos || feature.appFeature != AppFeature.ayahVideo) &&
+            _matches(feature, all, words))
           ToolsSearchHit(
             title: feature.title(shown),
             target: OpenFeature(feature),

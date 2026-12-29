@@ -1,12 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/router.dart';
 import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
-import '../../../app/router.dart';
 import '../../../core/search/search_query.dart';
 import '../../adhkar/application/adhkar_providers.dart';
 import '../../adhkar/domain/adhkar_collection.dart';
 import '../../adhkar/domain/adhkar_search.dart';
+import '../../ayah_video/application/ayah_video_providers.dart';
 import '../../prayer_guide/application/prayer_guide_providers.dart';
 import '../../prayer_guide/domain/prayer_guide_search.dart';
 import '../domain/tools_search.dart';
@@ -20,8 +21,9 @@ import 'tools_feature_search.dart';
 /// own search can ask it alone.
 final toolsSearchSourcesProvider = Provider<List<ToolsSearchSource>>((ref) {
   final features = ref.watch(featuresProvider);
+  final videos = ref.watch(videoSupportedProvider).value ?? false;
   return [
-    FeaturesToolsSearchSource(features),
+    FeaturesToolsSearchSource(features, videos),
     if (features.has(AppFeature.prayerGuide))
       PrayerGuideToolsSearchSource(
         () => ref.read(prayerGuideSearchIndexProvider.future),
