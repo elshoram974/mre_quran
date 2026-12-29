@@ -677,7 +677,7 @@ class _AlarmOptions extends ConsumerWidget {
                   label: seconds == 0
                       ? l10n.alarmRiseNone
                       : l10n.alarmRiseOver(number(seconds)),
-                  icon: Icons.trending_up,
+                  icon: Icons.arrow_upward,
                 ),
             ],
             onChanged: (seconds) =>
@@ -851,7 +851,7 @@ class _ToneFieldState extends ConsumerState<_ToneField> {
               AppSelectOption(
                 value: AlarmToneSource.soft,
                 label: l10n.alarmToneSoft,
-                icon: Icons.waves,
+                icon: Icons.water_drop_outlined,
               ),
             ],
             AppSelectOption(
@@ -871,7 +871,7 @@ class _ToneFieldState extends ConsumerState<_ToneField> {
                 value: AlarmToneSource.file,
                 label: file ?? l10n.alarmToneFromFile,
                 subtitle: file == null ? null : l10n.alarmToneFromFile,
-                icon: Icons.audio_file_outlined,
+                icon: Icons.library_music_outlined,
               ),
           ],
           onChanged: _choose,

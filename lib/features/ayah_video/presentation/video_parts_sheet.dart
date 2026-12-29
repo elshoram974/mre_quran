@@ -52,7 +52,7 @@ class _PartsSheetState extends ConsumerState<_PartsSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppTokens.spaceMedium,
         children: [
-          AppSheetTitle(l10n.videoSplitTitle, icon: Icons.content_cut_rounded),
+          AppSheetTitle(l10n.videoSplitTitle, icon: Icons.linear_scale_rounded),
           Wrap(
             alignment: WrapAlignment.center,
             spacing: AppTokens.spaceSmall,

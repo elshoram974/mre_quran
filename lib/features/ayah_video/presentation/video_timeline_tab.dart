@@ -12,6 +12,7 @@ import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/app_sheet_title.dart';
 import '../../../core/widgets/app_snack_bar.dart';
+import '../../../core/widgets/app_split_icon.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/ayah_video_providers.dart';
 import '../application/timeline_frames.dart';
@@ -477,7 +478,7 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
     final clips = _clips;
     Widget tool(
       String key,
-      IconData icon,
+      Widget icon,
       String name,
       String tooltip,
       VoidCallback? onPressed,
@@ -495,7 +496,7 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon),
+              icon,
               Text(
                 name,
                 maxLines: 1,
@@ -553,14 +554,14 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
   /// The tools: for the whole video, or for what is chosen.
   List<Widget> _tools(
     int total,
-    Widget Function(String, IconData, String, String, VoidCallback?) tool,
+    Widget Function(String, Widget, String, String, VoidCallback?) tool,
   ) {
     final l10n = context.l10n;
     final clips = _clips;
     final editor = _editor;
     final undo = tool(
       'timelineUndo',
-      Icons.undo_rounded,
+      const Icon(Icons.undo_rounded),
       l10n.timelineUndo,
       l10n.timelineUndo,
       editor.canUndo ? editor.undo : null,
@@ -574,14 +575,14 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
         undo,
         tool(
           'timelineEdit',
-          Icons.tune_rounded,
+          const Icon(Icons.tune_rounded),
           l10n.timelineEdit,
           l10n.timelineEdit,
           () => onClip ? _openClip(clip) : widget.onText(text),
         ),
         tool(
           'timelineSplit',
-          Icons.content_cut_rounded,
+          const AppSplitIcon(),
           l10n.timelineSplitShort,
           l10n.timelineSplit,
           onClip
@@ -590,7 +591,7 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
         ),
         tool(
           'timelineCopy',
-          Icons.copy_rounded,
+          const Icon(Icons.copy_outlined),
           l10n.timelineCopy,
           l10n.timelineCopy,
           onClip
@@ -601,14 +602,14 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
         ),
         tool(
           'timelineDelete',
-          Icons.delete_outline_rounded,
+          const Icon(Icons.delete_outline_rounded),
           l10n.timelineDelete,
           l10n.timelineDelete,
           () => onClip ? _removeClip(clip) : _removeText(text!),
         ),
         tool(
           'timelineDone',
-          Icons.check_rounded,
+          const Icon(Icons.check_rounded),
           l10n.timelineDone,
           l10n.timelineDone,
           _select,
@@ -619,7 +620,7 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
       undo,
       tool(
         'timelineAddMedia',
-        Icons.add_photo_alternate_outlined,
+        const Icon(Icons.add_photo_alternate_outlined),
         l10n.timelineMediaShort,
         l10n.timelineAddMedia,
         clips.length >= OwnClip.most
@@ -628,7 +629,7 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
       ),
       tool(
         'timelineSplit',
-        Icons.content_cut_rounded,
+        const AppSplitIcon(),
         l10n.timelineSplitShort,
         l10n.timelineSplit,
         clips.isNotEmpty && clips.length < OwnClip.most
@@ -637,14 +638,14 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
       ),
       tool(
         'timelineAddText',
-        Icons.title_rounded,
+        const Icon(Icons.title_rounded),
         l10n.timelineAddText,
         l10n.timelineAddText,
         () => widget.onText(null),
       ),
       tool(
         'timelineSpread',
-        Icons.width_full_outlined,
+        const Icon(Icons.width_full_outlined),
         l10n.timelineSpreadShort,
         l10n.timelineSpread,
         clips.length > 1 && clips.any((clip) => clip.isImage)
@@ -653,14 +654,14 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
       ),
       tool(
         'timelineZoomOut',
-        Icons.zoom_out_rounded,
+        const Icon(Icons.zoom_out_rounded),
         l10n.timelineZoomOutShort,
         l10n.timelineZoomOut,
         _pps > _leastPps ? () => _zoom(_pps / 2) : null,
       ),
       tool(
         'timelineZoomIn',
-        Icons.zoom_in_rounded,
+        const Icon(Icons.zoom_in_rounded),
         l10n.timelineZoomInShort,
         l10n.timelineZoomIn,
         _pps < _mostPps ? () => _zoom(_pps * 2) : null,

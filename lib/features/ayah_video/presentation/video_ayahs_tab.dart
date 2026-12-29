@@ -84,7 +84,7 @@ class VideoAyahsTab extends ConsumerWidget {
               key: const ValueKey('videoStorageLink'),
               onPressed: () =>
                   unawaited(context.push(AppRoute.recitationStorage.path)),
-              icon: const Icon(Icons.folder_outlined),
+              icon: const Icon(Icons.folder_open_outlined),
               label: Text(l10n.recStorageLink),
             ),
           ),

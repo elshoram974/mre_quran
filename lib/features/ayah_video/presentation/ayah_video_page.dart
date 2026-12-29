@@ -18,6 +18,7 @@ import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_segmented_control.dart';
 import '../../../core/widgets/app_snack_bar.dart';
+import '../../../core/widgets/app_split_icon.dart';
 import '../../mushaf/domain/mushaf_edition.dart';
 import '../../quran_text/application/ayah_texts_provider.dart';
 import '../../quran_text/domain/ayah_texts.dart';
@@ -544,7 +545,7 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
                         background: film.value!,
                         sounds: sounds,
                       ),
-                      icon: const Icon(Icons.content_cut_rounded),
+                      icon: const AppSplitIcon(),
                     ),
                   IconButton.filledTonal(
                     key: const ValueKey('videoSaveNew'),

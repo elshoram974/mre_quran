@@ -242,7 +242,7 @@ class _Backgrounds extends ConsumerWidget {
                 Navigator.of(context).pop();
                 unawaited(router.push(AppRoute.recitationStorage.path));
               },
-              icon: const Icon(Icons.folder_outlined),
+              icon: const Icon(Icons.folder_open_outlined),
               label: Text(context.l10n.recStorageLink),
             ),
           ),
