@@ -4472,6 +4472,6 @@
   "playerShare": "Share what you hear",
   "timelineMediaShort": "Media",
   "timelineSpreadShort": "Spread",
-  "timelineZoomOutShort": "Shrink",
-  "timelineZoomInShort": "Stretch"
+  "timelineZoomOutShort": "Zoom −",
+  "timelineZoomInShort": "Zoom +"
 }

@@ -7194,8 +7194,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timelineSpreadShort => 'Spread';
 
   @override
-  String get timelineZoomOutShort => 'Shrink';
+  String get timelineZoomOutShort => 'Zoom −';
 
   @override
-  String get timelineZoomInShort => 'Stretch';
+  String get timelineZoomInShort => 'Zoom +';
 }

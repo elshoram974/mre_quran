@@ -11632,13 +11632,13 @@ abstract class AppLocalizations {
   /// No description provided for @timelineZoomOutShort.
   ///
   /// In en, this message translates to:
-  /// **'Shrink'**
+  /// **'Zoom −'**
   String get timelineZoomOutShort;
 
   /// No description provided for @timelineZoomInShort.
   ///
   /// In en, this message translates to:
-  /// **'Stretch'**
+  /// **'Zoom +'**
   String get timelineZoomInShort;
 }
 

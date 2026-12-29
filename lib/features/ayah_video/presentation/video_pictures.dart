@@ -56,7 +56,8 @@ Future<int?> addVideoPicture(
   final editor = ref.read(videoEditorProvider(start).notifier);
   try {
     final path = await pick();
-    if (path == null) return null;
+    // Left while picking: there is nothing to put it on.
+    if (path == null || !context.mounted) return null;
     final now = ref.read(videoEditorProvider(start)).value;
     if (now == null || now.texts.length >= VideoText.most) return null;
     editor.change(
