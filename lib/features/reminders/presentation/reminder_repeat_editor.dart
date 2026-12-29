@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_label_value_row.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_select_field.dart';
 import '../../../core/widgets/app_time_picker.dart';
@@ -48,6 +49,10 @@ class ReminderRepeatEditor extends ConsumerWidget {
     Widget time(Key key, String label, int minutes, ValueChanged<int> set) =>
         AppCard(
           key: key,
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: 16,
+            vertical: 12,
+          ),
           onTap: () async {
             final picked = await AppTimePicker.show(
               context: context,
@@ -59,11 +64,15 @@ class ReminderRepeatEditor extends ConsumerWidget {
             children: [
               const Icon(Icons.access_time_rounded),
               const SizedBox(width: 12),
-              Expanded(child: Text(label)),
-              Text(
-                formatReminderTime(context, minutes, displayDigits),
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: theme.colorScheme.primary,
+              Expanded(
+                child: AppLabelValueRow(
+                  label: Text(label),
+                  value: Text(
+                    formatReminderTime(context, minutes, displayDigits),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -80,12 +89,7 @@ class ReminderRepeatEditor extends ConsumerWidget {
             for (final minutes in {...CustomReminder.intervals, every})
               AppSelectOption(
                 value: minutes,
-                label: switch (minutes) {
-                  30 => l10n.reminderEvery30,
-                  60 => l10n.reminderEvery60,
-                  120 => l10n.reminderEvery120,
-                  _ => l10n.reminderEvery180,
-                },
+                label: reminderIntervalLabel(l10n, minutes),
               ),
           ],
           onChanged: (value) => onChanged(value, from, until),

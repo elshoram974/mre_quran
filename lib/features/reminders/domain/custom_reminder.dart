@@ -132,6 +132,26 @@ class CustomReminder {
   /// 64 an iPhone holds.
   static const int maxRepeats = 36;
 
+  /// The most daily moments all of the reminders at fixed times may come to
+  /// on an iPhone, which keeps 64 notifications: the rest are the prayers'.
+  static const int maxDailyOnIphone = 32;
+
+  /// Whether [candidate], on beside [all], asks an iPhone for more than its
+  /// share. Only where one comes every so often, which is what can.
+  static bool overIphoneShare(
+    Iterable<CustomReminder> all,
+    CustomReminder candidate,
+  ) {
+    final on = [
+      for (final reminder in all)
+        if (reminder.id != candidate.id && reminder.enabled) reminder,
+      candidate,
+    ].where((reminder) => reminder.prayer == null).toList();
+    return on.any((reminder) => reminder.every > 0) &&
+        on.fold(0, (sum, reminder) => sum + reminder.slots.length) >
+            maxDailyOnIphone;
+  }
+
   /// How often one may come again, in minutes.
   static const List<int> intervals = [30, 60, 120, 180];
 

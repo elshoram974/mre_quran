@@ -45,7 +45,12 @@ class ReminderVoiceEditor extends ConsumerStatefulWidget {
 }
 
 /// The state, which the form asks for a [ready] sound before saving.
-class ReminderVoiceEditorState extends ConsumerState<ReminderVoiceEditor> {
+class ReminderVoiceEditorState extends ConsumerState<ReminderVoiceEditor>
+    with AutomaticKeepAliveClientMixin {
+  // Scrolled out of the form it keeps the choice made, and its sound.
+  @override
+  bool get wantKeepAlive => true;
+
   late _Sound _sound;
   late final TextEditingController _text;
 
@@ -120,11 +125,28 @@ class ReminderVoiceEditorState extends ConsumerState<ReminderVoiceEditor> {
       ? context.l10n.reminderSoundNoVoice
       : context.l10n.reminderSoundFailed;
 
+  /// Whether [voice] is no longer on the phone.
+  Future<bool> _lost(ReminderVoice voice) async {
+    try {
+      return !await _voices.exists(voice.sound);
+    } on ReminderVoiceException {
+      return false;
+    }
+  }
+
   /// Makes the chosen sound ready to be heard; false when it cannot be, and
   /// the person is told why.
   Future<bool> ready() async {
     if (ref.read(reminderVoiceSupportedProvider).value != true) return true;
     setState(() => _problem = null);
+    // A phone restored from another has the reminder, not its sound.
+    if (_sound == _Sound.file && _picked != null && await _lost(_picked!)) {
+      _picked = null;
+    }
+    if (_sound == _Sound.spoken && _made != null && await _lost(_made!)) {
+      _made = null;
+    }
+    if (!mounted) return false;
     if (_sound == _Sound.file && _picked == null) {
       setState(() => _problem = context.l10n.reminderSoundMissing);
       return false;
@@ -182,6 +204,7 @@ class ReminderVoiceEditorState extends ConsumerState<ReminderVoiceEditor> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     if (ref.watch(reminderVoiceSupportedProvider).value != true) {
       return const SizedBox.shrink();
     }

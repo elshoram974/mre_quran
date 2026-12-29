@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show DateFormat;
@@ -176,8 +177,16 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
     });
   }
 
+  bool get _overShare =>
+      defaultTargetPlatform == TargetPlatform.iOS &&
+      (widget.initial?.enabled ?? true) &&
+      CustomReminder.overIphoneShare(
+        ref.read(customRemindersProvider).value ?? const [],
+        _draft,
+      );
+
   Future<void> _save() async {
-    if (_draft.problem != null) {
+    if (_draft.problem != null || _overShare) {
       setState(() => _tried = true);
       return;
     }
@@ -224,6 +233,9 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
   String? _problemText(CustomReminder draft) {
     final l10n = context.l10n;
     final digits = ref.read(digitsFormatterProvider);
+    if (draft.problem == null && _overShare) {
+      return l10n.reminderIphoneShare(digits(CustomReminder.maxDailyOnIphone));
+    }
     return switch (draft.problem) {
       null => null,
       ReminderProblem.noTitle => l10n.reminderProblemTitle,

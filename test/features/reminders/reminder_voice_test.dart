@@ -180,6 +180,40 @@ void main() {
     expect(NoticeEntry.fromJson(entry.toJson()).stamp, entry.stamp);
   });
 
+  test('frequent reminders leave the prayers their days on an iPhone', () {
+    final now = DateTime(2026, 6, 1, 0, 5);
+    final wanted = [
+      // Five prayers a day for ten days.
+      for (var day = 0; day < 10; day++)
+        for (var prayer = 0; prayer < 5; prayer++)
+          NoticeEntry.once(
+            id: day * 10 + prayer,
+            at: DateTime(2026, 6, 1 + day, 4 + prayer * 4),
+            title: 't',
+            body: 'b',
+            channel: ReminderChannel.prayer,
+            channelName: 'n',
+            payload: 'p',
+          ),
+      for (var i = 0; i < 58; i++)
+        NoticeEntry.repeating(
+          id: 1000 + i,
+          minutes: 60 + i * 20,
+          title: 't',
+          body: 'b',
+          channel: ReminderChannel.custom,
+          channelName: 'n',
+          payload: 'p',
+        ),
+    ];
+    final kept = NoticePlan.select(wanted, now: now, budget: 64);
+    expect(
+      kept.where((e) => e.channel == ReminderChannel.custom),
+      hasLength(32),
+    );
+    expect(kept.where((e) => e.at != null), hasLength(32));
+  });
+
   group('the form', () {
     testWidgets('offers no sound where the phone cannot make one', (
       tester,
@@ -314,6 +348,87 @@ void main() {
       );
     });
 
+    testWidgets('the choice survives scrolling away from it', (tester) async {
+      final voices = FakeReminderVoices();
+      final repository = MemoryCustomRemindersRepository()
+        ..reminders = [
+          _reminder(times: const [60, 120, 180, 240, 300, 360]),
+        ];
+      await _open(
+        tester,
+        voices,
+        repository,
+        id: 'a',
+        size: const Size(390, 500),
+      );
+      await _tap(tester, find.text('ملف صوتي'));
+      await _tap(tester, find.byKey(const ValueKey('reminderPickFile')));
+      final scrollable = find.byType(Scrollable).first;
+      await tester.drag(scrollable, const Offset(0, 3000));
+      await tester.pumpAndSettle();
+      expect(find.text('تسبيح بصوتي'), findsNothing);
+      expect(voices.sounds, {'picked'});
+      await _tap(tester, find.text('حفظ التذكير'));
+      expect(repository.reminders.single.voice?.sound, 'picked');
+    });
+
+    testWidgets('a spoken sound lost from the phone is made again on saving', (
+      tester,
+    ) async {
+      final voices = FakeReminderVoices();
+      final repository = MemoryCustomRemindersRepository()
+        ..reminders = [
+          _reminder(
+            voice: const ReminderVoice.spoken(
+              text: 'سبحان الله',
+              sound: 'gone',
+            ),
+          ),
+        ];
+      await _open(tester, voices, repository, id: 'a');
+      await _tap(tester, find.text('حفظ التذكير'));
+      expect(repository.reminders.single.voice?.sound, 'spoken_1');
+    });
+
+    testWidgets('the list says how often one comes', (tester) async {
+      await pumpAdhkarApp(
+        tester,
+        at: AppRoute.reminders.path,
+        customReminders: MemoryCustomRemindersRepository()
+          ..reminders = [_reminder(every: 30, until: 1320)],
+        overrides: [
+          reminderVoicesProvider.overrideWithValue(FakeReminderVoices()),
+        ],
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('كل نصف ساعة، من'), findsOneWidget);
+    });
+
+    testWidgets('an iPhone is not asked for more than its share', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final repository = MemoryCustomRemindersRepository()
+        ..reminders = [
+          const CustomReminder(
+            id: 'b',
+            title: 'آخر',
+            times: [0],
+            every: 60,
+            until: 1320,
+          ),
+        ];
+      await _open(tester, FakeReminderVoices(), repository);
+      await tester.enterText(find.byType(EditableText).first, 'ذكر');
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text('كل فترة'));
+      await _tap(tester, find.text('حفظ التذكير'));
+      expect(repository.reminders, hasLength(1));
+      expect(find.textContaining('الآيفون يحتفظ'), findsOneWidget);
+      debugDefaultTargetPlatformOverride = null;
+    });
+
     for (final (name, locale, size, scale, theme) in [
       ('compact, large text', 'ar', const Size(320, 640), 2.0, null),
       ('English, medium', 'en', const Size(700, 900), 1.0, null),
@@ -346,7 +461,9 @@ void main() {
         for (var i = 0; i < 8; i++) {
           await tester.drag(scrollable, const Offset(0, -400));
           await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
+          final error = tester.takeException();
+          if (error != null) debugPrint((error as FlutterError).toStringDeep());
+          expect(error, isNull);
         }
         debugDefaultTargetPlatformOverride = null;
       });

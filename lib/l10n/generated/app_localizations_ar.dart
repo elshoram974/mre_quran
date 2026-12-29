@@ -3973,6 +3973,16 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String reminderEveryRange(String every, String from, String until) {
+    return 'كل $every، من $from إلى $until';
+  }
+
+  @override
+  String reminderIphoneShare(String count) {
+    return 'الآيفون يحتفظ بعدد محدود من الإشعارات: تذكيراتك كلها لا تزيد على $count مرة في اليوم.';
+  }
+
+  @override
   String get reminderSoundLabel => 'صوت التذكير';
 
   @override

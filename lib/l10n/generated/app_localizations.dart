@@ -6615,6 +6615,18 @@ abstract class AppLocalizations {
   /// **'Too many for a phone. Shorten the hours or space them out (at most {count} a day).'**
   String reminderProblemRepeats(String count);
 
+  /// No description provided for @reminderEveryRange.
+  ///
+  /// In en, this message translates to:
+  /// **'every {every}, {from} to {until}'**
+  String reminderEveryRange(String every, String from, String until);
+
+  /// No description provided for @reminderIphoneShare.
+  ///
+  /// In en, this message translates to:
+  /// **'An iPhone holds a limited number of notifications: your reminders may come at most {count} times a day in all.'**
+  String reminderIphoneShare(String count);
+
   /// No description provided for @reminderSoundLabel.
   ///
   /// In en, this message translates to:

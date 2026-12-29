@@ -44,6 +44,15 @@ String reminderWhen(
   ),
 };
 
+/// How far apart the comings of one are: "30 minutes", "2 hours".
+String reminderIntervalLabel(AppLocalizations l10n, int minutes) =>
+    switch (minutes) {
+      30 => l10n.reminderEvery30,
+      60 => l10n.reminderEvery60,
+      120 => l10n.reminderEvery120,
+      _ => l10n.reminderEvery180,
+    };
+
 /// One line saying when [reminder] comes: its days, then its times.
 String reminderSummaryLine(
   BuildContext context,
@@ -53,6 +62,8 @@ String reminderSummaryLine(
   final locale = Localizations.localeOf(context).toString();
   final l10n = AppLocalizations.of(context);
   final prayer = reminder.prayer;
+  String time(int minutes) =>
+      formatReminderTime(context, minutes, formatDigits);
   return l10n.reminderSummary(
     reminderWhen(l10n, reminder, locale, formatDigits),
     prayer != null
@@ -62,10 +73,14 @@ String reminderSummaryLine(
             reminder.offset,
             (value) => formatDigits('$value'),
           )
-        : [
-            for (final time in reminder.times)
-              formatReminderTime(context, time, formatDigits),
-          ].join(locale.startsWith('ar') ? '، ' : ', '),
+        : reminder.every > 0
+        ? l10n.reminderEveryRange(
+            reminderIntervalLabel(l10n, reminder.every),
+            time(reminder.times.first),
+            time(reminder.until),
+          )
+        : [for (final minutes in reminder.times) time(minutes)]
+              .join(locale.startsWith('ar') ? '، ' : ', '),
   );
 }
 

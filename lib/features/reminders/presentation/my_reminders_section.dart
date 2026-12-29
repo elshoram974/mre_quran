@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -82,6 +83,23 @@ class MyRemindersSection extends ConsumerWidget {
                   ),
                   onTap: () => onEdit(reminder),
                   onChanged: (on) async {
+                    if (on &&
+                        defaultTargetPlatform == TargetPlatform.iOS &&
+                        CustomReminder.overIphoneShare(
+                          list,
+                          reminder.copyWith(enabled: true),
+                        )) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            l10n.reminderIphoneShare(
+                              digits(CustomReminder.maxDailyOnIphone),
+                            ),
+                          ),
+                        ),
+                      );
+                      return;
+                    }
                     final result = await ref
                         .read(customRemindersProvider.notifier)
                         .setEnabled(reminder.id, on);

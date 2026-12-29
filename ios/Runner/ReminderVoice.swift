@@ -56,10 +56,10 @@ final class ReminderVoiceChannel: NSObject, UIDocumentPickerDelegate {
       result(FlutterError(code: "busy", message: "Already reading", details: nil))
       return
     }
-    let voice =
+    let arabic =
       AVSpeechSynthesisVoice(language: "ar-SA")
       ?? AVSpeechSynthesisVoice.speechVoices().first { $0.language.hasPrefix("ar") }
-    guard let voice, let url = Self.newFile() else {
+    guard let voice = arabic, let url = Self.newFile() else {
       result(FlutterError(code: "no_voice", message: "No Arabic voice", details: nil))
       return
     }
@@ -107,9 +107,9 @@ final class ReminderVoiceChannel: NSObject, UIDocumentPickerDelegate {
     let windows = UIApplication.shared.connectedScenes
       .compactMap { $0 as? UIWindowScene }
       .flatMap { $0.windows }
-    var screen = (windows.first { $0.isKeyWindow } ?? windows.first)?.rootViewController
-    while let presented = screen?.presentedViewController { screen = presented }
-    guard picking == nil, let screen else {
+    var top = (windows.first { $0.isKeyWindow } ?? windows.first)?.rootViewController
+    while let presented = top?.presentedViewController { top = presented }
+    guard picking == nil, let screen = top else {
       result(nil)
       return
     }
@@ -224,7 +224,7 @@ final class ReminderVoiceChannel: NSObject, UIDocumentPickerDelegate {
   }
 
   private static func newFile() -> URL? {
-    guard let folder = folder() else { return nil }
+    guard let folder = Self.folder() else { return nil }
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     return folder.appendingPathComponent("\(prefix)\(UUID().uuidString).caf")
   }

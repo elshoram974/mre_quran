@@ -309,6 +309,13 @@ abstract final class NoticePlan {
     }
 
     final edge = now.add(nearWindow);
+    // The reminders of one's own that repeat stay for good: past half the
+    // budget they wait behind the prayers of the days to come.
+    final own = [
+      for (final entry in due.keys)
+        if (entry.channel == ReminderChannel.custom && entry.at == null) entry,
+    ]..sort(byPriority);
+    final beyond = own.skip(budget ~/ 2).toSet();
     final reserved = [
       for (final entry in due.keys)
         if (entry.channel == ReminderChannel.occasions) entry,
@@ -316,16 +323,18 @@ abstract final class NoticePlan {
     final near = [
       for (final entry in due.keys)
         if (entry.channel != ReminderChannel.occasions &&
+            !beyond.contains(entry) &&
             !due[entry]!.isAfter(edge))
           entry,
     ]..sort(byPriority);
     final far = [
       for (final entry in due.keys)
         if (entry.channel != ReminderChannel.occasions &&
+            !beyond.contains(entry) &&
             due[entry]!.isAfter(edge))
           entry,
     ]..sort(byPriority);
-    final kept = [...reserved, ...near, ...far].take(budget).toList()
+    final kept = [...reserved, ...near, ...far, ...beyond].take(budget).toList()
       ..sort((a, b) {
         final byTime = due[a]!.compareTo(due[b]!);
         return byTime != 0 ? byTime : a.id.compareTo(b.id);

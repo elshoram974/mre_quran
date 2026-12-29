@@ -4382,7 +4382,8 @@ The owner's requests.
   the sound.
 - **Missing:** a sound no longer on the phone leaves the reminder its usual one.
 - **Every so often:** a daily one at fixed times may instead come every 30 minutes to 3 hours between two times,
-  up to 36 a day. These are repeating notifications, which the phone keeps without the app. On iPhone they share
-  the 64 waiting notifications, where the prayers come first.
+  up to 36 a day. These are repeating notifications, which the phone keeps without the app. An iPhone keeps 64
+  waiting notifications: reminders of one's own may come 32 times a day in all there once one of them comes every
+  so often, and past half the budget they wait behind the prayers of the days to come.
 - **Patching:** native code on both platforms and a `<queries>` entry, so it needs a store release. Brought to an
   older install by a patch, the sound choice hides itself; coming every so often works there.
