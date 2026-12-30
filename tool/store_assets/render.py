@@ -34,6 +34,7 @@ RENDER_ATTEMPTS = 3
 class Shot:
     uri: str
     aspect: float       # width / height
+    path: Path          # of the capture itself
 
 
 class Report:
@@ -46,7 +47,7 @@ def load_shot(path, canvas, report):
         aspect = image.width / image.height
     if canvas and abs(aspect - canvas[0] / canvas[1]) > ASPECT_TOLERANCE:
         report.warnings.append(f"{path}: aspect {aspect:.3f} is not this device's screen")
-    return Shot(path.resolve().as_uri(), aspect)
+    return Shot(path.resolve().as_uri(), aspect, path.resolve())
 
 
 def banned_terms(text, store):

@@ -2,26 +2,26 @@
 import html
 from pathlib import Path
 
+from PIL import Image
+
+import frames
+
 REPO = Path(__file__).resolve().parents[2]
 ARABIC_FONT = (REPO / "assets/fonts/amiri_quran/AmiriQuran-Regular.ttf").as_uri()
 LATIN_FONT = (REPO / "app_assets/brand/fonts/Marcellus-Regular.ttf").as_uri()
 ICON = (REPO / "app_assets/icon/mushafi-icon-rounded-1024.png").as_uri()
 RTL_LOCALES = ("ar",)
 
+# An Apple device is the one `frames` draws; these are the Android ones.
+APPLE = ("iphone", "duo", "ipad")
 # (bezel as share of device width, outer corner share, camera cut-out).
-# The Android corner is tight: the captures put the clock near the corner.
+# The corner is tight: the captures put the clock near the corner.
 FRAMES = {
-    "iphone": (0.032, 0.150, "island"),
-    "duo": (0.022, 0.060, None),
-    "ipad": (0.030, 0.055, None),
     "android": (0.026, 0.085, "hole"),
     "android_tablet": (0.028, 0.050, None),
 }
 # Side buttons as (on the right, top share, length share) of the device height.
 BUTTONS = {
-    "iphone": ((False, .18, .04), (False, .25, .075), (False, .34, .075), (True, .27, .115)),
-    "duo": ((True, .16, .09), (True, .28, .09)),
-    "ipad": ((True, .06, .05), (True, .12, .05)),
     "android": ((True, .20, .09), (True, .32, .055)),
     "android_tablet": ((True, .07, .08), (True, .17, .05)),
 }
@@ -51,6 +51,8 @@ html, body {{ background: #0A2E21; }}
 .button {{ position: absolute; background: {rim_color}; border-radius: {rim}px; }}
 .device img {{ position: absolute; display: block; }}
 .island {{ position: absolute; background: #000; border-radius: 999px; }}
+/* As Apple gives it: its guidelines allow no tilt, shadow or effect on a bezel. */
+.apple {{ position: absolute; display: block; }}
 """
 
 # Shrinks a caption until it fits its box; a title that wraps by a word or two is
@@ -77,7 +79,11 @@ document.fonts.ready.then(() => {
 
 
 def device(shot, frame, x, y, width):
-    """A screenshot in a drawn frame `width` px wide."""
+    """A screenshot in its device, `width` px wide."""
+    if frame in APPLE:
+        return (f'<img class="apple" src="{frames.framed(frame, shot.path).as_uri()}" '
+                f'style="left:{x}px;top:{y}px;width:{width}px;'
+                f'height:{device_height(shot, frame, width)}px">')
     bezel_share, corner_share, cutout = FRAMES[frame]
     bezel = width * bezel_share
     screen_w = width - 2 * bezel
@@ -91,17 +97,15 @@ def device(shot, frame, x, y, width):
              f'<img src="{shot.uri}" style="left:{bezel}px;top:{bezel}px;width:{screen_w}px;'
              f'height:{screen_h}px;border-radius:{inner}px">']
     if cutout:
-        parts.append(_cutout(cutout, width, bezel, screen_w))
+        parts.append(_cutout(width, bezel, screen_w))
     return "".join(parts) + "</div>"
 
 
-def _cutout(kind, width, bezel, screen_w):
-    """The black camera shape at the top of the screen."""
-    cut_w = screen_w * (0.31 if kind == "island" else 0.040)
-    cut_h = cut_w * 0.29 if kind == "island" else cut_w
-    top = bezel + screen_w * (0.028 if kind == "island" else 0.014)
-    return (f'<div class="island" style="left:{(width - cut_w) / 2}px;'
-            f'top:{top}px;width:{cut_w}px;height:{cut_h}px"></div>')
+def _cutout(width, bezel, screen_w):
+    """The camera's hole at the top of an Android screen."""
+    size = screen_w * 0.040
+    return (f'<div class="island" style="left:{(width - size) / 2}px;'
+            f'top:{bezel + screen_w * 0.014}px;width:{size}px;height:{size}px"></div>')
 
 
 def _buttons(frame, x, y, width, height):
@@ -114,6 +118,9 @@ def _buttons(frame, x, y, width, height):
 
 
 def device_height(shot, frame, width):
+    if frame in APPLE:
+        with Image.open(frames.framed(frame, shot.path)) as picture:
+            return width * picture.height / picture.width
     bezel = width * FRAMES[frame][0]
     return (width - 2 * bezel) / shot.aspect + 2 * bezel
 
@@ -209,13 +216,6 @@ def _star(cx, cy, size, stroke):
         for angle in (0, 45))
 
 
-def _leaning(shot, frame, x, y, width, degrees):
-    """`device`, turned about its own middle."""
-    centre = f"{x + width / 2}px {y + device_height(shot, frame, width) / 2}px"
-    return (f'<div style="position:absolute;left:0;top:0;transform-origin:{centre};'
-            f'transform:rotate({degrees}deg)">{device(shot, frame, x, y, width)}</div>')
-
-
 def _icon(size):
     return (f'<img src="{ICON}" style="width:{size}px;height:{size}px;align-self:center;'
             f'filter:drop-shadow(0 {size * .08}px {size * .12}px rgba(0,0,0,.35))">')
@@ -247,12 +247,10 @@ def _header(art, locale, shots, title, *features):
     near, far, gap = canvas_w * .165, canvas_w * .145, canvas_w * .012
     parts = [_star(canvas_w / 2, y + h / 2, canvas_h * .78, canvas_w * .004)]
     for on_left, (inner, outer) in zip((not rtl, rtl), (shots[:2], shots[2:])):
-        for shot, width, step, top, lean in (
-                (outer, far, near * .86, canvas_h * .2, 7),
-                (inner, near, 0, canvas_h * .08, 4)):
+        for shot, width, step, top in ((outer, far, near * .86, canvas_h * .2),
+                                       (inner, near, 0, canvas_h * .08)):
             left = x - gap - step - width if on_left else x + w + gap + step
-            parts.append(_leaning(shot, art.frame, left, top, width,
-                                  -lean if on_left else lean))
+            parts.append(device(shot, art.frame, left, top, width))
     parts.append(
         f'<div class="box" style="left:{x}px;top:{y - h * .12}px;width:{w}px;height:{h * .27}px">'
         f'{_icon(h * .27)}</div>'
