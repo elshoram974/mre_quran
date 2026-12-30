@@ -105,7 +105,9 @@ the store sees no location foreground service.
   Keep them in step with the App Privacy answers.
 - **Ayah videos (D-271):** made on the phone and kept in the app's own folder; nothing is uploaded. A picture or film of
   the person's own is taken through the system's picker, which needs no permission, and is copied only beside the video
-  made with it. Only the chosen background is downloaded, from the app's own host.
+  made with it. Only the chosen background is downloaded, from the app's own host. On iOS the app also carries
+  `NSPhotoLibraryUsageDescription`, which Apple asks for because the picker's plugin references the photo library
+  (ITMS-90683). What stays on the phone is not collected data, so no store form changes for it.
 - **Saving a shared picture (iOS):** the share sheet's "Save Image" needs `NSPhotoLibraryAddUsageDescription`
   (`Info.plist` and both `InfoPlist.strings`). Android needs no permission: the receiving app reads the file
   from the cache through the share plugin's provider.
@@ -154,6 +156,9 @@ Google Maps Platform terms that the mosques' list must keep to; check after any 
   button, and review the silent re-read at start above against the declaration.
 - Contact lines in the settings come from Remote Config (D-133) and are hidden when empty. Apple (1.5) wants an easy
   way to make contact: keep at least one set; the policy's own contact section is the fallback.
+
+Policy version 5 (30 December 2026) adds what the video maker takes and keeps, where its backgrounds come from, and
+the spoken reminder. Set Remote Config's `privacy_policy_version` to 5 when the release that carries it is live.
 
 ## Before the release that carries push (D-221)
 

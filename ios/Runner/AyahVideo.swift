@@ -371,6 +371,16 @@ final class AyahVideoChannel: NSObject {
     }
   }
 
+  /// The first track of [type] in the file at [url]. A track does not keep its asset alive, and a composition
+  /// cannot read the track of one that is gone, so the asset is held in [held] until the composing is done.
+  private static func track(
+    _ url: URL, _ type: AVMediaType, holding held: inout [AVURLAsset]
+  ) -> AVAssetTrack? {
+    let asset = AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
+    held.append(asset)
+    return asset.tracks(withMediaType: type).first
+  }
+
   private static func time(_ ms: Double) -> CMTime { CMTime(value: CMTimeValue(ms.rounded()), timescale: 1000) }
 
   private func export(_ video: AyahVideo, _ result: @escaping FlutterResult) {
@@ -399,13 +409,13 @@ final class AyahVideoChannel: NSObject {
           let heard = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid),
           let session = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetAppleM4A)
         else { throw NSError(domain: "AyahVideo", code: 2) }
+        var held: [AVURLAsset] = []
+        defer { withExtendedLifetime(held) {} }
         var at = CMTime.zero
         for voice in voices {
           guard let path = voice["path"] as? String, let start = (voice["startMs"] as? NSNumber)?.doubleValue,
             let end = (voice["endMs"] as? NSNumber)?.doubleValue,
-            let track = AVURLAsset(
-              url: URL(fileURLWithPath: path), options: [AVURLAssetPreferPreciseDurationAndTimingKey: true]
-            ).tracks(withMediaType: .audio).first
+            let track = Self.track(URL(fileURLWithPath: path), .audio, holding: &held)
           else { throw NSError(domain: "AyahVideo", code: 3) }
           let range = CMTimeRange(start: Self.time(start), end: Self.time(end)).intersection(track.timeRange)
           if range.duration > .zero {
@@ -462,6 +472,8 @@ final class AyahVideoChannel: NSObject {
     let failure = NSError(domain: "AyahVideo", code: 1)
     let composition = AVMutableComposition()
     let total = time(video.totalMs)
+    var held: [AVURLAsset] = []
+    defer { withExtendedLifetime(held) {} }
 
     // What is behind goes round, one after the other, until the recitation ends. All on one track: a picture
     // takes its time on it with the frames of a film that is never seen.
@@ -470,7 +482,7 @@ final class AyahVideoChannel: NSObject {
     else { throw failure }
     let films: [(source: AVAssetTrack, range: CMTimeRange)] = try video.scenes.map { scene in
       let clip = scene.isImage ? clockFilm : URL(fileURLWithPath: scene.path)
-      guard let file = clip, let source = AVURLAsset(url: file).tracks(withMediaType: .video).first else { throw failure }
+      guard let file = clip, let source = track(file, .video, holding: &held) else { throw failure }
       let wanted = scene.isImage
         ? CMTimeRange(start: .zero, duration: time(scene.endMs - scene.startMs))
         : scene.endMs > 0 ? CMTimeRange(start: time(scene.startMs), end: time(scene.endMs)) : source.timeRange
@@ -514,9 +526,7 @@ final class AyahVideoChannel: NSObject {
     else { throw failure }
     at = .zero
     for voice in video.voices {
-      let asset = AVURLAsset(
-        url: URL(fileURLWithPath: voice.path), options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
-      guard let track = asset.tracks(withMediaType: .audio).first else { throw failure }
+      guard let track = track(URL(fileURLWithPath: voice.path), .audio, holding: &held) else { throw failure }
       let wanted = CMTimeRange(start: time(voice.startMs), end: time(voice.endMs))
       let range = wanted.intersection(track.timeRange)
       if range.duration > .zero { try heard.insertTimeRange(range, of: track, at: at) }
@@ -527,9 +537,8 @@ final class AyahVideoChannel: NSObject {
     // The sounds of nature go round under them; one that cannot be read is left out.
     var levels = [AVMutableAudioMixInputParameters]()
     for sound in video.sounds {
-      guard let track = AVURLAsset(
-        url: URL(fileURLWithPath: sound.path), options: [AVURLAssetPreferPreciseDurationAndTimingKey: true]
-      ).tracks(withMediaType: .audio).first, track.timeRange.duration > .zero,
+      guard let track = track(URL(fileURLWithPath: sound.path), .audio, holding: &held),
+        track.timeRange.duration > .zero,
         let under = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
       else { continue }
       at = .zero
@@ -551,10 +560,8 @@ final class AyahVideoChannel: NSObject {
       let own = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) {
       var any = false
       for turn in turns where !video.scenes[turn.scene].isImage {
-        let asset = AVURLAsset(
-          url: URL(fileURLWithPath: video.scenes[turn.scene].path),
-          options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
-        guard let track = asset.tracks(withMediaType: .audio).first else { continue }
+        let file = URL(fileURLWithPath: video.scenes[turn.scene].path)
+        guard let track = track(file, .audio, holding: &held) else { continue }
         let speed = video.scenes[turn.scene].speed
         let taken = speed == 1 ? turn.range.duration : time(turn.range.duration.seconds * 1000 * speed)
         let wanted = CMTimeRange(start: films[turn.scene].range.start, duration: taken)

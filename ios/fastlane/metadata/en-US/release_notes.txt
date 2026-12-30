@@ -1,8 +1,9 @@
 New:
-• Ayah video editing: drag your photos and films into order, set how long each stays, and add transitions.
-• Write on the video in the font and colour you like, and choose when each line shows.
-• Moving views of the greatness of creation, and wind sounds.
-• Drafts, rounded corners, and up to 120 ayahs.
-• Share the sound of ayahs, or share what you hear from the player.
-• Videos play sooner, and choosing ayahs is easier.
-• New reciters.
+• Ayah videos: recitation over moving views or your photos, with editing and text.
+• Share the sound of ayahs or what you hear.
+• What you hear is kept to replay offline.
+• New reciters, and shuffle for playlists.
+• Reminders read aloud or with your sound.
+• Countdown to the adhan and iqama.
+• Favourite adhkar and duas.
+• The way to the Kaaba on the Qibla map.

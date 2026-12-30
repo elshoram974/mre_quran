@@ -57,5 +57,11 @@ they are not made (the same page's Face ID row still speaks of a large iPhone:
 add that size if App Store Connect asks for it). Google Play advises against device frames; the Android sets carry a plain
 one by choice.
 
+Frames: an Apple device is Apple's official product bezel, read by `frames.py`
+from `~/DeviceFrames/apple` on the Mac that renders (`~/DeviceFrames/README.md`
+says where they come from). Apple's licence does not allow them in the
+repository, and its marketing guidelines allow no tilt, shadow or effect on one.
+The Android frames are drawn by `page.py`.
+
 Fonts: Amiri Quran (`assets/fonts/amiri_quran`) and Marcellus
 (`app_assets/brand/fonts`), as on the app's own store graphics.

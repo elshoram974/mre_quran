@@ -79,7 +79,7 @@ abstract final class AppConfig {
   /// The version of the privacy policy the app carries
   /// (`assets/legal/privacy.html`, the hosted page's `policy-version`), and
   /// Remote Config's default for it (D-132).
-  static const int privacyPolicyVersion = 4;
+  static const int privacyPolicyVersion = 5;
 
   /// Google's Places API (New) Nearby Search, asked for the mosques Google
   /// Maps knows where the app draws Google's map (D-142). It takes the app's
