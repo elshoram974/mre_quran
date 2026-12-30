@@ -14,19 +14,20 @@ Listening
 - Play a surah, an ayah or a passage from a choice of reciters, in the Hafs, Shu'bah, Warsh, Qalun and Al-Duri readings.
 - The Mushaf follows the reciter: the page turns by itself and the ayah being read is highlighted.
 - Repeat an ayah or a passage, change the speed, and set a sleep timer.
-- Build your own playlists, and use the large-button screen in the car.
+- Build your own playlists, play them in order or shuffled, and use the large-button screen in the car.
 - Playback continues with the screen off.
-- What you listen to is kept on your phone, so it plays again without internet.
+- What you listen to is kept on your phone, so it plays again without internet; you can turn this off.
 - Download what you need ahead; downloads go on in the background and can be stopped.
-- The storage page shows what is saved for each reciter and surah, which parts and ayahs, and its size, deletes what you no longer need, and caps the space, so the app takes only what you want.
+- The storage page shows what is saved and its size, deletes what you choose, and caps the space.
 
 Memorising
 - Every surah, ayah by ayah, repeating after a teacher, starting with Al-Fatiha and Juz Amma, with each ayah repeated as often as you choose, a mark on what is memorised, and a search for any surah.
 
 Prayer
-- Prayer times calculated on your phone for your location or a place you choose, with a choice of method, minute adjustments and a table for each Hijri month, with a way to any Hijri or Gregorian date.
-- An alert for each prayer with an adhan voice you choose. On iPhone the notification plays the first 30 seconds of the adhan; with the app open, or when you tap the notification in time, the whole adhan plays with the supplication.
-- A reminder before prayer, an iqama alert, and alarms before or after any prayer (they ring like a clock alarm from iOS 26, and arrive as alerts on earlier versions).
+- Prayer times calculated on your phone for your location or a place you choose, with a choice of method, minute adjustments and a table for each Hijri month, with a jump to any date.
+- An alert for each prayer with an adhan voice you choose. The notification plays the first 30 seconds of the adhan; with the app open, or when tapped in time, the whole adhan plays with the supplication.
+- A reminder before prayer, an iqama alert, and alarms before or after any prayer (real clock alarms from iOS 26, alerts before that).
+- A countdown to the adhan and the iqama on the Lock Screen (from iOS 26).
 - A hadith about the prayer inside the notification at its time: tap it to read it, or turn it off.
 - Qibla compass, with the way to the Kaaba drawn on its map.
 - On Friday the adhan notification carries the ayah that calls to the prayer.
@@ -35,12 +36,12 @@ Prayer
 
 Adhkar and duas (Arabic texts)
 - Morning, evening, sleep and after-prayer adhkar and more, plus duas from Hisn al-Muslim and other sources.
-- The forty hadith of an-Nawawi (Arabic text): read and search them, learn them and test your memory, with a hadith for each day.
+- The forty hadith of an-Nawawi: read and search them, learn them and test your memory, with a hadith for each day.
 - Tasbih: a counter with targets, laps and the total of the day.
 - A counter for each dhikr, favourites, search, a suggestion for the time of day, and soft counting sounds if you like.
 
 Reminders
-- Adhkar reminders, your own reminders, and sunnah fasting reminders.
+- Adhkar reminders, sunnah fasting reminders, and your own, read aloud or with a sound you pick, even every so often.
 - Occasions: a countdown to the important days, with a reminder the evening before.
 
 Quick access
