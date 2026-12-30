@@ -157,6 +157,9 @@ Google Maps Platform terms that the mosques' list must keep to; check after any 
 - Contact lines in the settings come from Remote Config (D-133) and are hidden when empty. Apple (1.5) wants an easy
   way to make contact: keep at least one set; the policy's own contact section is the fallback.
 
+Policy version 5 (30 December 2026) adds what the video maker takes and keeps, where its backgrounds come from, and
+the spoken reminder. Set Remote Config's `privacy_policy_version` to 5 when the release that carries it is live.
+
 ## Before the release that carries push (D-221)
 
 Policy version 3 says it (published 23 December 2026). Set Remote Config's `privacy_policy_version` to 3 when the
