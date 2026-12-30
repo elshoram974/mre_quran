@@ -53,13 +53,22 @@ class BackgroundStore {
       Directory('${(await _directory()).path}/ayah_video_backgrounds');
 
   // The name carries the checksum, so a film that is changed is a new file.
-  static String _nameOf(VideoBackground background) =>
-      '${background.id}-${background.sha256.substring(0, 12)}.mp4';
+  // It is named as on the host: what was downloaded before an id changed
+  // (D-298) is still found.
+  static String _nameOf(VideoBackground background) {
+    final file = background.path.split('/').last;
+    final name = file.substring(0, file.lastIndexOf('.'));
+    return '$name-${background.sha256.substring(0, 12)}.mp4';
+  }
+
+  // Another film was once kept under a film's name (D-298): the size tells.
+  static Future<bool> _whole(File file, VideoBackground background) async =>
+      await file.exists() && await file.length() == background.bytes;
 
   /// The film of [background] when it can be played with no network.
   Future<File?> saved(VideoBackground background) async {
     final file = File('${(await _folder()).path}/${_nameOf(background)}');
-    if (await file.exists()) return file;
+    if (await _whole(file, background)) return file;
     return background.shipped ? get(background) : null;
   }
 
@@ -82,7 +91,7 @@ class BackgroundStore {
   ) async {
     final folder = await _folder();
     final file = File('${folder.path}/${_nameOf(background)}');
-    if (await file.exists()) return file;
+    if (await _whole(file, background)) return file;
     final bytes = background.shipped
         ? await _shippedBytes(background)
         : await _fetchedBytes(background, onProgress);
@@ -94,7 +103,14 @@ class BackgroundStore {
 
   Future<Uint8List> _shippedBytes(VideoBackground background) async {
     final data = await _bundle.load(AppAssets.videoLoop(background.id));
-    return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+    final bytes = data.buffer.asUint8List(
+      data.offsetInBytes,
+      data.lengthInBytes,
+    );
+    if (sha256.convert(bytes).toString() != background.sha256) {
+      throw BackgroundUnavailable(background.id);
+    }
+    return bytes;
   }
 
   Future<Uint8List> _fetchedBytes(
@@ -142,15 +158,24 @@ class BackgroundStore {
   Future<List<File>> _downloaded(List<VideoBackground> all) async {
     final folder = await _folder();
     if (!await folder.exists()) return const [];
-    final shipped = {
-      for (final background in all)
-        if (background.shipped) _nameOf(background),
+    final listed = {
+      for (final background in all) _nameOf(background): background,
     };
-    return [
-      await for (final entry in folder.list())
-        if (entry is File && !shipped.contains(entry.uri.pathSegments.last))
-          entry,
-    ];
+    final found = <File>[];
+    await for (final entry in folder.list()) {
+      if (entry is! File) continue;
+      final background = listed[entry.uri.pathSegments.last];
+      if (background != null) {
+        // A film under another's name takes room and can never be played.
+        if (!await _whole(entry, background)) {
+          await entry.delete();
+          continue;
+        }
+        if (background.shipped) continue;
+      }
+      found.add(entry);
+    }
+    return found;
   }
 
   /// Takes [background]'s film off the phone.

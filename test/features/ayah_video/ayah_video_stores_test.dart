@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -31,7 +32,7 @@ void main() {
     section: VideoSection.sky,
     path: 'backgrounds/sky/clouds.mp4',
     bytes: 111820,
-    sha256: '0123456789abcdef',
+    sha256: '1bf5ccd8c4683d137ef3907268643551a38fc57b11788fe1ec1f8b6b1e06bd00',
     shipped: true,
   );
 
@@ -77,6 +78,92 @@ void main() {
     final backgrounds = store((_, _) => fail('asked the network'));
     expect(await (await backgrounds.saved(near))!.length(), 111820);
     expect(await backgrounds.downloadedBytes([far, near]), 0);
+  });
+
+  group('two films under one name (D-298)', () {
+    // The lists as the installed apps carry them: two names twice.
+    List<VideoBackground> old() {
+      final rows = jsonDecode(
+        File('assets/ayah_video/backgrounds.json')
+            .readAsStringSync()
+            .replaceAll('"majesty_', '"'),
+      ) as List<Object?>;
+      return [
+        for (final row in rows.cast<Map<String, Object?>>())
+          // They said the app carries both films named cloud_sea.
+          ?VideoBackground.fromJson({
+            ...row,
+            if (row['id'] == 'cloud_sea') 'shipped': true,
+          }),
+      ];
+    }
+
+    List<VideoBackground> current() => [
+      for (final row in jsonDecode(
+        File('assets/ayah_video/backgrounds.json').readAsStringSync(),
+      ) as List<Object?>)
+        ?VideoBackground.fromJson(row! as Map<String, Object?>),
+    ];
+
+    for (final (name, list) in [('installed', old), ('new', current)]) {
+      test('the $name list names each film once, with its still', () {
+        final all = list();
+        expect({for (final b in all) b.id}, hasLength(all.length));
+        for (final background in all) {
+          expect(
+            File('assets/ayah_video/stills/${background.id}.webp').existsSync(),
+            isTrue,
+            reason: background.id,
+          );
+          if (!background.shipped) continue;
+          final loop = File('assets/ayah_video/loops/${background.id}.mp4');
+          expect(
+            sha256.convert(loop.readAsBytesSync()).toString(),
+            background.sha256,
+            reason: background.id,
+          );
+        }
+        final renamed = all.firstWhere((b) => b.id == 'majesty_cloud_peaks');
+        expect(renamed.section, VideoSection.majesty);
+        expect(
+          VideoBackground.posterPath(renamed.id),
+          'backgrounds/majesty/cloud_peaks.jpg',
+        );
+        expect(VideoBackground.posterPath('cloud_peaks'), isNull);
+      });
+    }
+
+    test('what was downloaded under the old name is still that film, and '
+        'only that one', () async {
+      final all = current();
+      final majesty = all.firstWhere((b) => b.id == 'majesty_cloud_peaks');
+      final folder = Directory('${home.path}/ayah_video_backgrounds')
+        ..createSync();
+      final kept = File(
+        '${folder.path}/cloud_peaks-${majesty.sha256.substring(0, 12)}.mp4',
+      )..writeAsBytesSync(Uint8List(majesty.bytes));
+      final backgrounds = store((_, _) => fail('asked the network'));
+      expect(await backgrounds.downloadedIds(all), {'majesty_cloud_peaks'});
+      expect((await backgrounds.saved(majesty))!.path, kept.path);
+    });
+
+    test('the film kept under another\'s name is thrown away', () async {
+      final all = current();
+      final majesty = all.firstWhere((b) => b.id == 'majesty_cloud_sea');
+      final sky = all.firstWhere((b) => b.id == 'cloud_sea');
+      final folder = Directory('${home.path}/ayah_video_backgrounds')
+        ..createSync();
+      // What installed apps made: the carried loop, named as the majesty film.
+      final wrong = File(
+        '${folder.path}/cloud_sea-${majesty.sha256.substring(0, 12)}.mp4',
+      )..writeAsBytesSync(Uint8List(sky.bytes));
+      final backgrounds = store(
+        (_, _) async => throw const SocketException(''),
+      );
+      expect(await backgrounds.saved(majesty), isNull);
+      expect(await backgrounds.downloadedBytes(all), 0);
+      expect(wrong.existsSync(), isFalse);
+    });
   });
 
   group('made videos', () {

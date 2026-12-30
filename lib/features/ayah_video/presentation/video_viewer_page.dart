@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
-import '../../../core/assets/app_assets.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/sharing/sharer.dart';
@@ -21,6 +20,7 @@ import '../../recitation/application/recitation_controller.dart';
 import '../../recitation/data/reciters_catalogue.dart';
 import '../../recitation/presentation/recitation_storage_format.dart';
 import '../../settings/application/digits_provider.dart';
+import '../data/video_stills.dart';
 import '../application/ayah_video_providers.dart';
 import '../application/video_favourites.dart';
 import '../data/video_exporter.dart';
@@ -265,8 +265,8 @@ class _VideoViewerPageState extends ConsumerState<VideoViewerPage> {
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => const SizedBox.shrink(),
               )
-            : Image.asset(
-                AppAssets.videoStill(backgrounds[i].id),
+            : Image(
+                image: videoStill(backgrounds[i].id),
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => const SizedBox.shrink(),
               ),

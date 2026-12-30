@@ -7,7 +7,6 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/assets/app_assets.dart';
 import '../../../core/diagnostics/app_logger.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_palette.dart';
@@ -19,6 +18,7 @@ import '../../recitation/application/recitation_providers.dart';
 import '../../recitation/domain/recitation_prefs.dart';
 import '../../recitation/presentation/player_controls.dart';
 import '../../settings/application/digits_provider.dart';
+import '../data/video_stills.dart';
 import '../application/ayah_video_providers.dart';
 import '../data/preview_sound.dart';
 import '../data/video_exporter.dart';
@@ -828,8 +828,8 @@ class VideoSceneStill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (scene) {
-    OfferedScene(:final id) => Image.asset(
-      AppAssets.videoStill(id),
+    OfferedScene(:final id) => Image(
+      image: videoStill(id),
       fit: BoxFit.cover,
       gaplessPlayback: true,
       errorBuilder: _noStill,

@@ -53,14 +53,30 @@ class VideoBackground {
   static VideoBackground? fromJson(Map<String, Object?> json) {
     final section = VideoSection.values.asNameMap()[json['section']];
     if (section == null) return null;
+    final listed = json['id']! as String;
+    // The list carried two names twice, for two films each (D-298). The lists
+    // inside installed apps still do, and a patch cannot change them.
+    final reused = section == VideoSection.majesty && _reused.contains(listed);
     return VideoBackground(
-      id: json['id']! as String,
+      id: reused ? '$_majesty$listed' : listed,
       section: section,
       path: json['path']! as String,
       bytes: json['bytes']! as int,
       sha256: json['sha256']! as String,
-      shipped: json['shipped']! as bool,
+      // The loop the app carries under this name is the other film.
+      shipped: !reused && json['shipped']! as bool,
     );
+  }
+
+  static const Set<String> _reused = {'cloud_sea', 'cloud_peaks'};
+  static const String _majesty = 'majesty_';
+
+  /// Where the still of the background [id] is under the media address, for
+  /// the two an older install may not carry; null for every other.
+  static String? posterPath(String id) {
+    if (!id.startsWith(_majesty)) return null;
+    final name = id.substring(_majesty.length);
+    return _reused.contains(name) ? 'backgrounds/majesty/$name.jpg' : null;
   }
 
   /// Its name in files and saved videos.

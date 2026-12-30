@@ -4513,3 +4513,19 @@ The owner's requests.
   All three go through `setKeepHeard`, so turning it off asks everywhere. Downloads are not affected.
 - **Bar without room** (narrow, large text, or iOS, which centres the page's name): the icon alone.
 - **Patch:** Dart only.
+
+## D-298: a video background's id names one film (2026-12-30)
+
+- **Seen (the owner):** selecting one downloaded background selected a second, and both showed one picture.
+- **Cause:** the host's catalogue names two films `cloud_sea` and two `cloud_peaks`, one of each in «majesty» and
+  «sky». Every lookup took the first, the sky stills and loop overwrote the majesty ones in the build, and selecting
+  or deleting went by the shared id.
+- **Now:** the majesty two are `majesty_cloud_sea` and `majesty_cloud_peaks`, renamed where the list is read, so the
+  list inside an installed app is put right too. The majesty one of `cloud_sea` is downloaded, not carried: the
+  carried loop is the sky film. A downloaded file keeps its name (from the host's file name), and one whose size is
+  not its film's is thrown away.
+- **A draft** saved on `cloud_peaks` now plays the sky film, the one whose picture it has always shown.
+- **Patch:** Dart. The two new stills are assets, which arrive with the next store release; until then they are read
+  from the media host, and show a plain icon with no network. They are photographs, so there is no drawing of them.
+- **Source of the two stills:** the posters beside the films (`backgrounds/majesty/*.jpg` in `mre_quran_global`,
+  National Park Service, public domain), written by `tool/build_ayah_video_backgrounds.py`.

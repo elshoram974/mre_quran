@@ -248,7 +248,7 @@ void main() {
       final film = File(
         '${folder.path}/ayah_video_backgrounds/canyon_rain-4825d37f18ba.mp4',
       )..createSync(recursive: true);
-      film.writeAsBytesSync(List.filled(4000, 1));
+      film.writeAsBytesSync(List.filled(1264254, 1));
       final app = await pumpAyahVideo(
         tester,
         folder: folder,
@@ -320,7 +320,7 @@ void main() {
     final file = File(
       '${folder.path}/ayah_video_backgrounds/canyon_rain-4825d37f18ba.mp4',
     )..createSync(recursive: true);
-    file.writeAsBytesSync(List.filled(4000, 1));
+    file.writeAsBytesSync(List.filled(1264254, 1));
     final app = await pumpAyahVideo(
       tester,
       folder: folder,

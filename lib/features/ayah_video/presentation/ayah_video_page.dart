@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/assets/app_assets.dart';
 import '../../../core/diagnostics/app_logger.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/l10n/l10n.dart';
@@ -24,6 +23,7 @@ import '../../quran_text/application/ayah_texts_provider.dart';
 import '../../quran_text/domain/ayah_texts.dart';
 import '../../recitation/data/reciters_catalogue.dart';
 import '../../settings/application/digits_provider.dart';
+import '../data/video_stills.dart';
 import '../application/ayah_video_providers.dart';
 import '../application/video_editor.dart';
 import '../application/video_maker.dart';
@@ -921,9 +921,7 @@ class _ArtPictures implements VideoPictures {
   Future<ui.Image?> _behind() async {
     try {
       final buffer = switch (scene) {
-        OfferedScene(:final id) => await ui.ImmutableBuffer.fromAsset(
-          AppAssets.videoStill(id),
-        ),
+        OfferedScene(:final id) => await videoStillBuffer(id),
         OwnScene(clips: [final first, ...]) when first.isImage =>
           await ui.ImmutableBuffer.fromFilePath(first.path),
         OwnScene(clips: [final first, ...]) => switch (await filmFrame(

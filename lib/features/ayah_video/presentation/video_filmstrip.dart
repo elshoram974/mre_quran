@@ -9,8 +9,8 @@ import '../application/timeline_frames.dart';
 
 /// What a stretch of the timeline is filled with.
 typedef FilmstripSource = ({
-  /// A still asset, for one of the app's backgrounds whose film is not here.
-  String? asset,
+  /// A still, for one of the app's backgrounds whose film is not here.
+  ImageProvider? asset,
 
   /// The picture or the film on the phone.
   String? path,
@@ -81,10 +81,9 @@ class VideoFilmstrip extends ConsumerWidget {
     final step = _step(_tile / pixelsPerSecond * 1000);
     Widget tile(int i) {
       if (source.asset case final asset?) {
-        return Image.asset(
-          asset,
+        return Image(
+          image: ResizeImage(asset, height: TimelineFrames.side),
           fit: BoxFit.cover,
-          cacheHeight: TimelineFrames.side,
           excludeFromSemantics: true,
           errorBuilder: _plain,
         );

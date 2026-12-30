@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/assets/app_assets.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/selection/picked_provider.dart';
@@ -18,6 +17,7 @@ import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../recitation/presentation/recitation_storage_format.dart';
 import '../../settings/application/digits_provider.dart';
+import '../data/video_stills.dart';
 import '../application/ayah_video_providers.dart';
 import '../domain/made_video.dart';
 import '../domain/video_background.dart';
@@ -151,8 +151,8 @@ class SavedVideosPage extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(
                         AppTokens.radiusBadge,
                       ),
-                      child: Image.asset(
-                        AppAssets.videoStill(background.id),
+                      child: Image(
+                        image: videoStill(background.id),
                         width: AppTokens.skeletonTile,
                         height: AppTokens.skeletonTile,
                         fit: BoxFit.cover,

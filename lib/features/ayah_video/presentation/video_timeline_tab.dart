@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/assets/app_assets.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_notice.dart';
@@ -15,6 +14,7 @@ import '../../../core/widgets/app_sheet_title.dart';
 import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/app_split_icon.dart';
 import '../../settings/application/digits_provider.dart';
+import '../data/video_stills.dart';
 import '../application/ayah_video_providers.dart';
 import '../application/timeline_frames.dart';
 import '../application/video_editor.dart';
@@ -874,7 +874,7 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
         child: block(
           strip(
             (
-              asset: length == null ? AppAssets.videoStill(id) : null,
+              asset: length == null ? videoStill(id) : null,
               path: length == null ? null : film,
               film: true,
               fromMs: 0,

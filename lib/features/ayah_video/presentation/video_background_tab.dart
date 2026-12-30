@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
 
-import '../../../core/assets/app_assets.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -26,6 +25,7 @@ import '../../recitation/presentation/recitation_storage_format.dart';
 import '../../settings/application/digits_provider.dart';
 import '../../settings/application/settings_provider.dart';
 import '../../settings/domain/app_settings.dart';
+import '../data/video_stills.dart';
 import '../application/ayah_video_providers.dart';
 import '../application/video_editor.dart';
 import '../application/video_favourites.dart';
@@ -523,7 +523,7 @@ class VideoBackgroundTile extends ConsumerWidget {
               : BorderSide.none,
         ),
         child: Ink.image(
-          image: AssetImage(AppAssets.videoStill(background.id)),
+          image: videoStill(background.id),
           fit: BoxFit.cover,
           child: InkWell(
             onTap: onTap,

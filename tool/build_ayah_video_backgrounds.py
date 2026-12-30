@@ -8,6 +8,7 @@ every one, and the few loops of SHIPPED, which work with no network. The rest ar
 Sources and rights are in the README beside the originals.
 """
 
+import collections
 import hashlib
 import json
 import pathlib
@@ -27,7 +28,12 @@ def main():
         shutil.rmtree(target / folder, ignore_errors=True)
         (target / folder).mkdir(parents=True)
     rows = []
-    for item in json.loads((source / 'catalogue.json').read_text())['backgrounds']:
+    items = json.loads((source / 'catalogue.json').read_text())['backgrounds']
+    # The host files two films each under two names; the app needs one id for one film (D-298).
+    reused = {i for i, n in collections.Counter(item['id'] for item in items).items() if n > 1}
+    for item in items:
+        if item['id'] in reused and item['category'] == 'majesty':
+            item['id'] = f"majesty_{item['id']}"
         video = source / item['video']
         assert hashlib.sha256(video.read_bytes()).hexdigest() == item['sha256'], item['id']
         still = Image.open(source / item['poster']).convert('RGB')
@@ -46,6 +52,7 @@ def main():
                 'shipped': shipped,
             }
         )
+    assert len({r['id'] for r in rows}) == len(rows), 'an id names two films'
     assert {r['id'] for r in rows} >= set(SHIPPED)
     (target / 'backgrounds.json').write_text('[\n' + ',\n'.join(json.dumps(r) for r in rows) + '\n]\n')
     print(len(rows), 'backgrounds', sum(f.stat().st_size for f in target.rglob('*') if f.is_file()) // 1024, 'KB')
