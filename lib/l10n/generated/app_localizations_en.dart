@@ -5370,6 +5370,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recStorageCapNone => 'No limit';
 
   @override
+  String get recKeepShort => 'Auto-save';
+
+  @override
   String get recKeepTitle => 'Keep what I listen to';
 
   @override

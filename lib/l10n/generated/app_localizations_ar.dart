@@ -5357,6 +5357,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get recStorageCapNone => 'بلا حد';
 
   @override
+  String get recKeepShort => 'حفظ تلقائي';
+
+  @override
   String get recKeepTitle => 'حفظ ما أستمع إليه';
 
   @override

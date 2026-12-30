@@ -8815,6 +8815,12 @@ abstract class AppLocalizations {
   /// **'No limit'**
   String get recStorageCapNone;
 
+  /// No description provided for @recKeepShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-save'**
+  String get recKeepShort;
+
   /// No description provided for @recKeepTitle.
   ///
   /// In en, this message translates to:

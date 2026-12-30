@@ -3797,6 +3797,7 @@
   "recStorageLimitTitle": "Space limit",
   "recStorageLimitHint": "When it is reached, what you listened to longest ago goes first. The current reciter stays. Downloads are never removed and do not count.",
   "recStorageCapNone": "No limit",
+  "recKeepShort": "Auto-save",
   "recKeepTitle": "Keep what I listen to",
   "recKeepOn": "It stays on the phone, to play again with no internet",
   "recKeepOff": "Listening online only: nothing new is kept",

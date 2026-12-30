@@ -20,6 +20,7 @@ import '../domain/qiraa.dart';
 import '../domain/recitation_item.dart';
 import '../domain/reciter.dart';
 import 'add_playing_to_playlist.dart';
+import 'keep_heard.dart';
 import 'player_controls.dart';
 import 'player_playlist.dart';
 import 'player_queue_row.dart';
@@ -176,6 +177,7 @@ class _Header extends ConsumerWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       RecitationReciterChip(reciter: reciter),
+                      const KeepHeardChip(),
                       SleepTimerChip(onTap: () => showSleepTimerSheet(context)),
                     ],
                   ),

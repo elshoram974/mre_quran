@@ -59,12 +59,14 @@ import '../helpers/memory_recitation_prefs_repository.dart';
 import '../helpers/memory_settings_repository.dart';
 import '../helpers/prayer_alarm_fixtures.dart';
 import '../helpers/fake_istiadha_store.dart';
+import '../helpers/fake_heard_audio.dart';
 
 class _App {
-  _App(this.container, this.lastTab, this.engine);
+  _App(this.container, this.lastTab, this.engine, this.heard);
   final ProviderContainer container;
   final MemoryLastTabRepository lastTab;
   final FakeRecitationEngine engine;
+  final FakeHeardAudio heard;
 
   RecitationController get controller =>
       container.read(recitationControllerProvider.notifier);
@@ -99,6 +101,7 @@ Future<_App> _pump(
   settings.settings = settings.settings.copyWith(localeCode: locale);
   final lastTab = MemoryLastTabRepository();
   final engine = FakeRecitationEngine();
+  final heard = FakeHeardAudio();
   final container = ProviderContainer(
     overrides: [
       settingsRepositoryProvider.overrideWithValue(settings),
@@ -132,6 +135,7 @@ Future<_App> _pump(
       ),
       istiadhaStoreProvider.overrideWithValue(FakeIstiadhaStore()),
       recitationEngineProvider.overrideWithValue(engine),
+      heardAudioProvider.overrideWithValue(heard),
       ayahAudioStoreProvider.overrideWithValue(FakeAyahAudioStore()),
       recitationHandlerProvider.overrideWith(
         (ref) async => RecitationHandler(),
@@ -158,7 +162,7 @@ Future<_App> _pump(
     UncontrolledProviderScope(container: container, child: const QuranApp()),
   );
   await tester.pumpAndSettle();
-  return _App(container, lastTab, engine);
+  return _App(container, lastTab, engine, heard);
 }
 
 Future<void> _startPlaying(WidgetTester tester, _App app) async {
@@ -221,6 +225,90 @@ void main() {
     expect(find.byType(PlaylistDetailPage), findsNothing);
     expect(router.state.matchedLocation, AppRoute.reader.path);
     expect(find.byType(MushafPage), findsOneWidget);
+  });
+
+  group('saving what is heard (D-297)', () {
+    final toggle = find.byKey(const ValueKey('keep-heard'));
+    bool saved(_App app) =>
+        app.container.read(recitationPrefsProvider).value!.keepHeard;
+    Matcher switched(bool on) =>
+        isSemantics(hasToggledState: true, isToggled: on);
+    Future<void> press(WidgetTester tester, Finder finder) async {
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the Listen bar turns it off only after asking, and on at '
+        'once', (tester) async {
+      final app = await _pump(tester, start: AppRoute.listen.path);
+      expect(tester.getSemantics(toggle), switched(true));
+
+      await press(tester, toggle);
+      expect(find.text('إيقاف حفظ ما تستمع إليه؟'), findsOneWidget);
+      await press(tester, find.text('إلغاء'));
+      expect(saved(app), isTrue);
+      expect(tester.getSemantics(toggle), switched(true));
+
+      await press(tester, toggle);
+      await press(tester, find.text('إيقاف الحفظ'));
+      expect(saved(app), isFalse);
+      expect(app.heard.keeps.last, isFalse, reason: 'the player is told');
+      expect(tester.getSemantics(toggle), switched(false));
+
+      await press(tester, toggle);
+      expect(find.text('إيقاف حفظ ما تستمع إليه؟'), findsNothing);
+      expect(saved(app), isTrue);
+      expect(app.heard.keeps.last, isTrue);
+    });
+
+    testWidgets('the player turns it off with Listen never opened', (
+      tester,
+    ) async {
+      final app = await _pump(tester);
+      await app.controller.playAyah(const AyahRef(1, 1));
+      Future<void> settle() async {
+        for (var i = 0; i < 12; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      await settle();
+      showFullPlayer(tester.element(find.byType(Scaffold).last)).ignore();
+      await settle();
+      expect(tester.widget<FilterChip>(toggle).selected, isTrue);
+      await tester.tap(toggle);
+      await settle();
+      await tester.tap(find.text('إيقاف الحفظ'));
+      await settle();
+      expect(tester.widget<FilterChip>(toggle).selected, isFalse);
+      expect(saved(app), isFalse);
+      expect(app.heard.keeps.last, isFalse);
+    });
+
+    for (final (locale, ios) in [
+      ('ar', false),
+      ('en', false),
+      ('ar', true),
+      ('en', true),
+    ]) {
+      testWidgets('fits a narrow bar with large text, $locale '
+          '${ios ? 'on iOS' : ''}', (tester) async {
+        await _pump(
+          tester,
+          size: const Size(320, 640),
+          locale: locale,
+          textScale: 2,
+          ios: ios,
+          start: AppRoute.listen.path,
+        );
+        expect(toggle, findsOneWidget);
+        expect(tester.takeException(), isNull);
+        final bar = tester.getRect(toggle);
+        expect(bar.left, greaterThanOrEqualTo(0));
+        expect(bar.right, lessThanOrEqualTo(320));
+        debugDefaultTargetPlatformOverride = null;
+      });
+    }
   });
 
   group('quick modes', () {

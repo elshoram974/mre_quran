@@ -28,6 +28,7 @@ import 'shell/glass_shell.dart';
 import 'shell/material_shell.dart';
 import 'shell/mini_player_layer.dart';
 import 'shell/shell_destination.dart';
+import '../features/recitation/presentation/keep_heard.dart';
 
 /// The number keys, for the tabs in their order.
 const List<PhysicalKeyboardKey> _digits = [
@@ -82,6 +83,7 @@ class AppShell extends ConsumerWidget {
       // What Listen keeps on the phone is reached from its bar, wherever the
       // page is scrolled.
       final actions = <Widget>[
+        if (tab == AppRoute.listen) const KeepHeardAction(),
         if (tab == AppRoute.listen)
           AppBarAction(
             key: const ValueKey('listenStorageLink'),

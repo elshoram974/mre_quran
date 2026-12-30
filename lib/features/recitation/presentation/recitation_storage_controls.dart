@@ -8,13 +8,13 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_confirm_sheet.dart';
 import '../../../core/widgets/app_select_field.dart';
 import '../../../core/widgets/app_switch_tile.dart';
-import '../../../core/widgets/app_warning_dialog.dart';
 import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/recitation_providers.dart';
 import '../application/recitation_storage_providers.dart';
 import '../domain/recitation_prefs.dart';
+import 'keep_heard.dart';
 import 'recitation_storage_format.dart';
 
 const int _mb = 1024 * 1024;
@@ -126,31 +126,14 @@ class RecitationStorageKeep extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final keep = ref.watch(
-      recitationPrefsProvider.select((prefs) => prefs.value?.keepHeard ?? true),
-    );
+    final keep = watchKeepHeard(ref);
     return AppSwitchTile(
       key: const ValueKey('recStorageKeep'),
       value: keep,
       icon: Icons.save_alt_rounded,
       title: l10n.recKeepTitle,
       subtitle: keep ? l10n.recKeepOn : l10n.recKeepOff,
-      onChanged: (on) async {
-        if (!on) {
-          final sure = await AppWarningDialog.show(
-            context: context,
-            title: l10n.recKeepOffTitle,
-            message: l10n.recKeepOffMessage,
-            emphasis: l10n.recKeepOffStays,
-            actionLabel: l10n.recKeepOffConfirm,
-            dismissLabel: l10n.recStorageCancel,
-          );
-          if (!sure || !context.mounted) return;
-        }
-        await ref
-            .read(recitationPrefsProvider.notifier)
-            .change((prefs) => prefs.copyWith(keepHeard: on));
-      },
+      onChanged: (on) => setKeepHeard(context, ref, on: on),
     );
   }
 }

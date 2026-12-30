@@ -4503,3 +4503,13 @@ The owner's requests.
   random; turned off, the list is as written again, from the same place.
 - **Patch:** Dart only.
 
+
+## D-297: auto-save is switched from where one listens (2026-12-30)
+
+- **Asked (the owner):** someone trying reciters to find a voice should not fill the phone with them: a switch in the
+  player or at the top of Listen, and turning it off still confirms.
+- **Was:** only in the storage page (D-265).
+- **Now:** the same setting, also a chip in the full player and a button in the Listen bar, filled and checked while on.
+  All three go through `setKeepHeard`, so turning it off asks everywhere. Downloads are not affected.
+- **Bar without room** (narrow, large text, or iOS, which centres the page's name): the icon alone.
+- **Patch:** Dart only.
